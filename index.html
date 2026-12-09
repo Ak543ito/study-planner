@@ -1,0 +1,2424 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="StudyPlanner" />
+  <title>Cadence — Study Day Planner & Focus Timer</title>
+  <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='%230f172a'/%3E%3Ccircle cx='256' cy='256' r='154' fill='none' stroke='%231e293b' stroke-width='32'/%3E%3Ccircle cx='256' cy='256' r='154' fill='none' stroke='url(%23g)' stroke-width='32' stroke-linecap='round' stroke-dasharray='720 970' transform='rotate(-90 256 256)'/%3E%3Cpolyline points='256 172 256 256 312 296' fill='none' stroke='%23f8fafc' stroke-width='26' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link id="app-apple-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='%230f172a'/%3E%3Ccircle cx='256' cy='256' r='154' fill='none' stroke='%231e293b' stroke-width='32'/%3E%3Ccircle cx='256' cy='256' r='154' fill='none' stroke='url(%23g)' stroke-width='32' stroke-linecap='round' stroke-dasharray='720 970' transform='rotate(-90 256 256)'/%3E%3Cpolyline points='256 172 256 256 312 296' fill='none' stroke='%23f8fafc' stroke-width='26' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#09090b',
+              900: '#121215',
+              850: '#18181c',
+              800: '#202026',
+              700: '#2e2e36',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+    .pwa-sticky-header {
+      top: env(safe-area-inset-top, 0px);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(156, 163, 175, 0.45);
+    }
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.35s linear, stroke 0.3s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 dark:bg-obsidian-950 dark:text-zinc-100 min-h-screen font-sans antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-200 overflow-x-hidden">
+
+  <!-- Toast Notification Banner (Non-blocking replacement for alert) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-[90vw]"></div>
+
+  <!-- Confirmation Modal (Non-blocking replacement for confirm()) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 id="confirm-title" class="text-lg font-semibold text-zinc-900 dark:text-white mb-2">Confirm Action</h3>
+      <p id="confirm-message" class="text-sm text-zinc-600 dark:text-zinc-400 mb-6">Are you sure you want to proceed?</p>
+      <div class="flex justify-end gap-3">
+        <button type="button" id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium bg-zinc-100 hover:bg-zinc-200 dark:bg-obsidian-800 dark:hover:bg-obsidian-700 text-zinc-700 dark:text-zinc-300 transition">
+          Cancel
+        </button>
+        <button type="button" id="confirm-accept-btn" class="px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-500 text-white shadow-sm transition">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden File Input for JSON Import -->
+  <input type="file" id="import-file-input" accept=".json,application/json" class="hidden" />
+
+  <!-- Top Navigation Header -->
+  <header class="sticky pwa-sticky-header z-30 border-b border-zinc-200/80 dark:border-obsidian-800 bg-white/90 dark:bg-obsidian-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-[4rem] py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+      <!-- Brand & Status -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15 15"></polyline>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight">Cadence</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20" id="save-indicator">
+              Saved locally
+            </span>
+          </div>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 hidden md:block" id="header-date-label">Study Day Planner & Timer</p>
+        </div>
+      </div>
+
+      <!-- Primary Tab Navigation -->
+      <nav class="flex items-center p-1 rounded-xl bg-zinc-100 dark:bg-obsidian-900 border border-zinc-200/80 dark:border-obsidian-800 order-3 sm:order-2 w-full sm:w-auto justify-center" aria-label="Primary Views">
+        <button type="button" id="tab-btn-daily" data-tab="daily" class="nav-tab-btn flex-1 sm:flex-initial justify-center px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span>Daily Planner</span>
+        </button>
+        <button type="button" id="tab-btn-goals" data-tab="goals" class="nav-tab-btn flex-1 sm:flex-initial justify-center px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <circle cx="12" cy="12" r="6"></circle>
+            <circle cx="12" cy="12" r="2"></circle>
+          </svg>
+          <span>Long-Term Goals</span>
+          <span id="goals-count-badge" class="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">0</span>
+        </button>
+      </nav>
+
+      <!-- Header Utility Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2 order-2 sm:order-3">
+        <button type="button" id="install-pwa-btn" title="Install App on Device" class="hidden px-2.5 py-2 sm:px-3 sm:py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-600/20 items-center gap-1.5 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+          </svg>
+          <span>Install App</span>
+        </button>
+
+        <button type="button" id="export-btn" title="Export Backup JSON" class="p-2.5 sm:px-3 sm:py-2 rounded-xl text-xs font-medium bg-zinc-100 hover:bg-zinc-200 dark:bg-obsidian-900 dark:hover:bg-obsidian-800 border border-zinc-200 dark:border-obsidian-700 text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span class="hidden lg:inline">Export</span>
+        </button>
+
+        <button type="button" id="import-btn" title="Import Backup JSON" class="p-2.5 sm:px-3 sm:py-2 rounded-xl text-xs font-medium bg-zinc-100 hover:bg-zinc-200 dark:bg-obsidian-900 dark:hover:bg-obsidian-800 border border-zinc-200 dark:border-obsidian-700 text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span class="hidden lg:inline">Import</span>
+        </button>
+
+        <button type="button" id="reset-day-btn" title="Reset Daily Progress" class="p-2.5 sm:px-3 sm:py-2 rounded-xl text-xs font-medium bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center gap-1.5 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span class="hidden md:inline">New Day</span>
+        </button>
+
+        <button type="button" id="theme-toggle-btn" title="Toggle Dark / Light Mode" class="p-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-obsidian-900 dark:hover:bg-obsidian-800 border border-zinc-200 dark:border-obsidian-700 text-zinc-700 dark:text-zinc-300 transition">
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg id="icon-moon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Layout -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-6">
+
+    <!-- TAB 1: DAILY PLANNER VIEW -->
+    <div id="view-daily" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN (5 cols): Study Method & Daily Goal Configuration -->
+      <div class="lg:col-span-5 flex flex-col gap-6">
+        <section class="bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-semibold tracking-tight flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+              Study Method & Daily Goal
+            </h2>
+            <span id="method-badge" class="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+              25m / 5m
+            </span>
+          </div>
+
+          <!-- Study Method Presets -->
+          <div class="mb-5">
+            <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-2.5">
+              Choose Study Method
+            </label>
+            <div id="method-presets-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Custom Interval Controls -->
+          <div id="custom-method-panel" class="mb-5 p-4 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200/80 dark:border-obsidian-700/80 hidden">
+            <div class="text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-3">Custom Interval Settings (minutes)</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label for="custom-focus" class="block text-[11px] text-zinc-500 dark:text-zinc-400 mb-1">Focus</label>
+                <input type="number" id="custom-focus" min="1" max="240" value="45" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-obsidian-900 border border-zinc-300 dark:border-obsidian-700 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label for="custom-short" class="block text-[11px] text-zinc-500 dark:text-zinc-400 mb-1">Short Break</label>
+                <input type="number" id="custom-short" min="0" max="90" value="10" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-obsidian-900 border border-zinc-300 dark:border-obsidian-700 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label for="custom-long" class="block text-[11px] text-zinc-500 dark:text-zinc-400 mb-1">Long Break</label>
+                <input type="number" id="custom-long" min="0" max="120" value="25" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-obsidian-900 border border-zinc-300 dark:border-obsidian-700 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label for="custom-cycles" class="block text-[11px] text-zinc-500 dark:text-zinc-400 mb-1">Cycles / Long</label>
+                <input type="number" id="custom-cycles" min="1" max="12" value="3" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-obsidian-900 border border-zinc-300 dark:border-obsidian-700 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Daily Study Target Input -->
+          <div class="mb-5">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+                Desired Study Time Today
+              </label>
+              <span id="target-summary-badge" class="text-xs font-mono font-semibold text-indigo-600 dark:text-indigo-400">
+                3h
+              </span>
+            </div>
+
+            <!-- Hours & Minutes Numeric Inputs -->
+            <div class="grid grid-cols-2 gap-3 mb-2.5">
+              <div class="relative">
+                <input type="number" id="target-hours" min="0" max="16" value="3" aria-label="Target study hours" class="w-full pl-3.5 pr-12 py-2.5 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200 dark:border-obsidian-700 text-base font-mono font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-zinc-400 pointer-events-none">hrs</span>
+              </div>
+              <div class="relative">
+                <input type="number" id="target-minutes" min="0" max="59" step="5" value="0" aria-label="Target study minutes" class="w-full pl-3.5 pr-12 py-2.5 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200 dark:border-obsidian-700 text-base font-mono font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-zinc-400 pointer-events-none">min</span>
+              </div>
+            </div>
+
+            <!-- Quick Target Presets -->
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-preset-mins="90" class="preset-duration-btn px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-zinc-100 hover:bg-zinc-200 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border border-zinc-200/80 dark:border-obsidian-700 text-zinc-700 dark:text-zinc-300 transition">1.5h</button>
+              <button type="button" data-preset-mins="150" class="preset-duration-btn px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-zinc-100 hover:bg-zinc-200 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border border-zinc-200/80 dark:border-obsidian-700 text-zinc-700 dark:text-zinc-300 transition">2.5h</button>
+              <button type="button" data-preset-mins="180" class="preset-duration-btn px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-zinc-100 hover:bg-zinc-200 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border border-zinc-200/80 dark:border-obsidian-700 text-zinc-700 dark:text-zinc-300 transition">3h</button>
+              <button type="button" data-preset-mins="240" class="preset-duration-btn px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-zinc-100 hover:bg-zinc-200 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border border-zinc-200/80 dark:border-obsidian-700 text-zinc-700 dark:text-zinc-300 transition">4h</button>
+              <button type="button" data-preset-mins="300" class="preset-duration-btn px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-zinc-100 hover:bg-zinc-200 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border border-zinc-200/80 dark:border-obsidian-700 text-zinc-700 dark:text-zinc-300 transition">5h</button>
+              <button type="button" data-preset-mins="360" class="preset-duration-btn px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-zinc-100 hover:bg-zinc-200 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border border-zinc-200/80 dark:border-obsidian-700 text-zinc-700 dark:text-zinc-300 transition">6h</button>
+            </div>
+          </div>
+
+          <!-- Start Time & Counting Mode -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="start-time-input" class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Start Time</label>
+                <button type="button" id="set-now-btn" class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline">Set Now</button>
+              </div>
+              <input type="time" id="start-time-input" class="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200 dark:border-obsidian-700 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label for="counting-mode-select" class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">Target Counts</label>
+              <select id="counting-mode-select" class="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200 dark:border-obsidian-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="focus">Pure Focus Time</option>
+                <option value="wall">Total Wall-Clock Time</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Generate / Rebuild Schedule CTA -->
+          <button type="button" id="generate-schedule-btn" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            Generate Study Schedule
+          </button>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN (7 cols): Live Focus Timer & Generated Day Timeline -->
+      <div class="lg:col-span-7 flex flex-col gap-6">
+
+        <!-- CARD: Live Focus Timer & Daily Progress Overview -->
+        <section class="bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-800 rounded-2xl p-5 sm:p-6 shadow-sm relative overflow-hidden">
+          <div id="timer-accent-bar" class="absolute top-0 left-0 right-0 h-1 bg-indigo-500 transition-colors duration-300"></div>
+
+          <div class="flex flex-col md:flex-row items-center gap-6">
+            <!-- Circular Progress Timer -->
+            <div class="relative w-44 h-44 sm:w-48 sm:h-48 shrink-0 flex items-center justify-center">
+              <svg class="w-full h-full" viewBox="0 0 180 180">
+                <circle cx="90" cy="90" r="80" fill="none" stroke="currentColor" stroke-width="8" class="text-zinc-100 dark:text-obsidian-800"></circle>
+                <circle id="timer-progress-ring" cx="90" cy="90" r="80" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-dasharray="502.65" stroke-dashoffset="0" class="progress-ring-circle text-indigo-500"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+                <span id="timer-phase-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 mb-1.5">
+                  Focus
+                </span>
+                <div id="timer-display" class="text-3xl sm:text-4xl font-mono font-bold tracking-tight tabular-nums text-zinc-900 dark:text-white">
+                  25:00
+                </div>
+                <span id="timer-block-counter" class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 font-mono tabular-nums">
+                  Block 1 of 1
+                </span>
+              </div>
+            </div>
+
+            <!-- Active Block Details & Controls -->
+            <div class="flex-1 w-full text-center md:text-left min-w-0">
+              <div class="flex flex-wrap items-center justify-center md:justify-between gap-2 mb-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-medium uppercase tracking-wider text-zinc-400">Current Session</span>
+                  <span id="wake-lock-badge" class="hidden items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25" title="Display stays awake while timer runs">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                    Screen Awake
+                  </span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="auto-advance-toggle" class="px-2.5 py-1 rounded-lg text-xs font-medium border transition flex items-center gap-1.5" title="Automatically start next block when timer finishes">
+                    <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                    <span id="auto-advance-label">Auto-Next: Off</span>
+                  </button>
+                  <button type="button" id="sound-toggle-btn" class="p-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border border-zinc-200 dark:border-obsidian-700 text-zinc-600 dark:text-zinc-300 transition" title="Toggle Completion Chime">
+                    <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    </svg>
+                    <svg id="icon-sound-off" class="w-4 h-4 hidden text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                      <line x1="23" y1="9" x2="17" y2="15"></line>
+                      <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <h3 id="active-block-title" class="text-xl font-bold text-zinc-900 dark:text-white truncate mb-1">
+                Focus Block 1
+              </h3>
+              <p id="active-block-time-window" class="text-xs font-mono text-zinc-500 dark:text-zinc-400 mb-4 tabular-nums">
+                Scheduled: 16:00 – 16:25 (25 min)
+              </p>
+
+              <!-- Primary Timer Transport Controls -->
+              <div class="flex flex-wrap items-center justify-center md:justify-start gap-2.5 mb-5">
+                <button type="button" id="timer-start-pause-btn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-md shadow-indigo-600/20 flex items-center gap-2 transition min-w-[135px] justify-center">
+                  <svg id="icon-play" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                  <svg id="icon-pause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+                    <rect x="6" y="4" width="4" height="16"></rect>
+                    <rect x="14" y="4" width="4" height="16"></rect>
+                  </svg>
+                  <span id="timer-start-pause-text">Start Focus</span>
+                </button>
+
+                <button type="button" id="timer-reset-btn" class="px-3.5 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border border-zinc-200 dark:border-obsidian-700 text-zinc-700 dark:text-zinc-300 font-medium text-sm transition" title="Reset Current Block">
+                  Reset
+                </button>
+
+                <button type="button" id="timer-complete-next-btn" class="px-3.5 py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-700 dark:text-emerald-400 font-medium text-sm flex items-center gap-1.5 transition" title="Mark Current Block Done & Advance">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  Complete & Next
+                </button>
+              </div>
+
+              <!-- Daily Progress Bar -->
+              <div class="pt-4 border-t border-zinc-100 dark:border-obsidian-800">
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                  <span class="font-medium text-zinc-600 dark:text-zinc-400">Daily Focus Progress</span>
+                  <span id="daily-progress-text" class="font-mono font-semibold text-zinc-900 dark:text-zinc-200 tabular-nums">
+                    0m / 180m (0%)
+                  </span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-zinc-100 dark:bg-obsidian-850 overflow-hidden">
+                  <div id="daily-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CARD: Generated Daily Schedule Timeline -->
+        <section class="bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-zinc-100 dark:border-obsidian-800">
+            <div>
+              <h2 class="text-base font-semibold tracking-tight flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-violet-500"></span>
+                Today's Study Timeline
+              </h2>
+              <p id="schedule-overview-stats" class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 font-mono tabular-nums">
+                Loading schedule...
+              </p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button type="button" id="add-extra-block-btn" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-zinc-100 hover:bg-zinc-200 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border border-zinc-200 dark:border-obsidian-700 text-zinc-700 dark:text-zinc-300 flex items-center gap-1 transition">
+                <span>+ Add Focus Block</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="schedule-timeline-container" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- TAB 2: LONG-TERM GOALS VIEW -->
+    <div id="view-goals" class="hidden grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN (5 cols): Create New Long-Term Goal -->
+      <div class="lg:col-span-5 flex flex-col gap-6">
+        <section class="bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-semibold tracking-tight flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+              New Long-Term Goal
+            </h2>
+            <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">3 Tracking Modes</span>
+          </div>
+
+          <!-- Goal Type Selector -->
+          <div class="mb-5">
+            <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-2.5">
+              Choose Goal Type
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" id="goal-mode-selector">
+              <button type="button" data-goal-mode="countdown" class="goal-mode-btn p-3 rounded-xl border text-left transition">
+                <div class="text-xs font-semibold">Date Countdown</div>
+                <div class="text-[11px] opacity-75 mt-0.5">Days left to date</div>
+              </button>
+              <button type="button" data-goal-mode="progress" class="goal-mode-btn p-3 rounded-xl border text-left transition">
+                <div class="text-xs font-semibold">Progress %</div>
+                <div class="text-[11px] opacity-75 mt-0.5">Current vs. target</div>
+              </button>
+              <button type="button" data-goal-mode="paced" class="goal-mode-btn p-3 rounded-xl border text-left transition">
+                <div class="text-xs font-semibold">Daily Pace</div>
+                <div class="text-[11px] opacity-75 mt-0.5">Target + deadline</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Goal Creation Form -->
+          <form id="goal-form" class="space-y-4">
+            <div>
+              <label for="goal-title-input" class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+                Goal Title
+              </label>
+              <input type="text" id="goal-title-input" required placeholder="e.g., JLPT N3 Exam, Calculus Textbook, 1000 Flashcards" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200 dark:border-obsidian-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <!-- Numeric Fields -->
+            <div id="goal-numeric-fields" class="hidden space-y-4">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="goal-current-input" class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+                    Current Status
+                  </label>
+                  <input type="number" id="goal-current-input" step="any" min="0" value="0" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200 dark:border-obsidian-700 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label for="goal-target-num-input" class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+                    Target Number
+                  </label>
+                  <input type="number" id="goal-target-num-input" step="any" min="0.1" value="100" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200 dark:border-obsidian-700 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+
+              <div>
+                <label for="goal-unit-input" class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  Unit Label <span class="text-zinc-400 font-normal">(optional)</span>
+                </label>
+                <input type="text" id="goal-unit-input" placeholder="e.g., pages, chapters, kanji, hours" class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200 dark:border-obsidian-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+
+            <!-- Target Date Field -->
+            <div id="goal-date-field">
+              <label for="goal-date-input" class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+                Target Date
+              </label>
+              <input type="date" id="goal-date-input" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200 dark:border-obsidian-700 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <!-- Live Calculation Preview Box -->
+            <div class="p-4 rounded-xl bg-indigo-500/5 dark:bg-indigo-500/10 border border-indigo-500/20">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">
+                Live Calculation Preview
+              </div>
+              <div id="goal-live-preview" class="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                Select a target date to preview days remaining.
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              Save Long-Term Goal
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN (7 cols): Active Long-Term Goals Dashboard -->
+      <div class="lg:col-span-7 flex flex-col gap-6">
+        <section class="bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-800 rounded-2xl p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-zinc-100 dark:border-obsidian-800">
+            <div>
+              <h2 class="text-base font-semibold tracking-tight flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                Active Long-Term Goals
+              </h2>
+              <p id="goals-summary-subtitle" class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                Track exam countdowns, syllabus completion percentages, and required daily pace.
+              </p>
+            </div>
+          </div>
+
+          <div id="goals-list-container" class="space-y-4">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // CONSTANTS & STUDY METHOD PRESETS
+      // =========================================================================
+      const STORAGE_KEY = 'cadence_study_planner_v2';
+      const RING_CIRCUMFERENCE = 2 * Math.PI * 80; // r = 80 -> 502.6548
+
+      const STUDY_METHODS = [
+        {
+          id: 'pomodoro',
+          name: 'Classic Pomodoro',
+          tag: '25 / 5 / 15',
+          description: '25m focus, 5m short break, 15m long break every 4 cycles',
+          focus: 25,
+          shortBreak: 5,
+          longBreak: 15,
+          cyclesBeforeLong: 4
+        },
+        {
+          id: 'extended',
+          name: 'Extended Pomodoro',
+          tag: '50 / 10 / 20',
+          description: '50m deep focus, 10m break, 20m long break every 3 cycles',
+          focus: 50,
+          shortBreak: 10,
+          longBreak: 20,
+          cyclesBeforeLong: 3
+        },
+        {
+          id: 'rule5217',
+          name: '52 / 17 Rule',
+          tag: '52 / 17',
+          description: '52m high-intensity work followed by 17m full recharge',
+          focus: 52,
+          shortBreak: 17,
+          longBreak: 17,
+          cyclesBeforeLong: 4
+        },
+        {
+          id: 'ultradian',
+          name: 'Ultradian Rhythm',
+          tag: '90 / 20',
+          description: '90m deep work block aligned with natural brain cycles + 20m rest',
+          focus: 90,
+          shortBreak: 20,
+          longBreak: 30,
+          cyclesBeforeLong: 2
+        },
+        {
+          id: 'custom',
+          name: 'Custom Intervals',
+          tag: 'Custom',
+          description: 'Configure your own focus & break lengths',
+          focus: 45,
+          shortBreak: 10,
+          longBreak: 25,
+          cyclesBeforeLong: 3
+        }
+      ];
+
+      // =========================================================================
+      // SAFE NUMERIC & UTILITY HELPERS
+      // =========================================================================
+      function uid() {
+        return 'id_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+      }
+
+      function clampInt(val, min, max, fallback) {
+        const parsed = parseInt(val, 10);
+        if (!Number.isFinite(parsed)) return fallback;
+        return Math.min(max, Math.max(min, parsed));
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getCurrentTimeHHMM() {
+        const now = new Date();
+        const h = String(now.getHours()).padStart(2, '0');
+        const m = String(now.getMinutes()).padStart(2, '0');
+        return `${h}:${m}`;
+      }
+
+      function parseTimeToMinutes(hhmm) {
+        if (!hhmm || typeof hhmm !== 'string' || !hhmm.includes(':')) return 9 * 60;
+        const parts = hhmm.split(':');
+        const h = clampInt(parts[0], 0, 23, 9);
+        const m = clampInt(parts[1], 0, 59, 0);
+        return h * 60 + m;
+      }
+
+      function formatMinutesToHHMM(totalMinutes) {
+        const safeMins = Number.isFinite(totalMinutes) ? Math.round(totalMinutes) : 0;
+        const normalized = ((safeMins % 1440) + 1440) % 1440;
+        const h = Math.floor(normalized / 60);
+        const m = normalized % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      function formatDurationHuman(totalMins) {
+        const safe = Math.max(0, Math.round(totalMins || 0));
+        const h = Math.floor(safe / 60);
+        const m = safe % 60;
+        if (h === 0) return `${m}m`;
+        if (m === 0) return `${h}h`;
+        return `${h}h ${m}m`;
+      }
+
+      function formatTimerClock(seconds) {
+        const safeSec = Math.max(0, Math.floor(seconds || 0));
+        const m = Math.floor(safeSec / 60);
+        const s = safeSec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      // =========================================================================
+      // APPLICATION STATE & SAFE IFRAME STORAGE
+      // =========================================================================
+      function createDefaultState() {
+        return {
+          theme: 'dark',
+          activeTab: 'daily',
+          methodId: 'pomodoro',
+          customConfig: {
+            focus: 45,
+            shortBreak: 10,
+            longBreak: 25,
+            cyclesBeforeLong: 3
+          },
+          targetMinutes: 180,
+          startTime: getCurrentTimeHHMM(),
+          countingMode: 'focus',
+          soundEnabled: true,
+          autoAdvance: false,
+          schedule: [],
+          activeBlockIndex: 0,
+          remainingSeconds: 25 * 60,
+          isRunning: false,
+          lastTickTimestamp: null,
+          goals: []
+        };
+      }
+
+      let state = createDefaultState();
+      let storageAvailable = true;
+      let timerInterval = null;
+      let audioCtx = null;
+      let selectedGoalFormMode = 'countdown';
+      let deferredInstallPrompt = null;
+      let wakeLockSentinel = null;
+
+      // =========================================================================
+      // PWA MANIFEST, OFFLINE SERVICE WORKER & SCREEN WAKE LOCK
+      // =========================================================================
+      function setupPWAManifestAndServiceWorker() {
+        try {
+          const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#10b981"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="#0f172a"/><circle cx="256" cy="256" r="154" fill="none" stroke="#1e293b" stroke-width="32"/><circle cx="256" cy="256" r="154" fill="none" stroke="url(#g)" stroke-width="32" stroke-linecap="round" stroke-dasharray="720 970" transform="rotate(-90 256 256)"/><polyline points="256 172 256 256 312 296" fill="none" stroke="#f8fafc" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+          const iconDataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+          const manifestObj = {
+            name: 'Study Day Planner',
+            short_name: 'StudyPlanner',
+            description: 'Offline-capable Study Day Planner, Pomodoro Focus Timer & Long-Term Goals Tracker',
+            start_url: '.',
+            scope: '.',
+            display: 'standalone',
+            orientation: 'any',
+            background_color: '#0f172a',
+            theme_color: '#0f172a',
+            icons: [
+              {
+                src: iconDataUri,
+                sizes: '192x192',
+                type: 'image/svg+xml',
+                purpose: 'any maskable'
+              },
+              {
+                src: iconDataUri,
+                sizes: '512x512',
+                type: 'image/svg+xml',
+                purpose: 'any maskable'
+              }
+            ]
+          };
+
+          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          const manifestUrl = URL.createObjectURL(manifestBlob);
+          const manifestLink = document.createElement('link');
+          manifestLink.rel = 'manifest';
+          manifestLink.href = manifestUrl;
+          document.head.appendChild(manifestLink);
+        } catch (err) {
+          // Ignore manifest attachment issues in restricted sandboxed previews
+        }
+
+        // Register inline Service Worker when served over HTTP(S)
+        if ('serviceWorker' in navigator && window.location && window.location.protocol.startsWith('http')) {
+          try {
+            const pageUrl = window.location.href.split('#')[0];
+            const swCode = `
+              const CACHE_NAME = 'cadence-study-planner-pwa-v1';
+              const APP_URL = ${JSON.stringify(pageUrl)};
+
+              self.addEventListener('install', (event) => {
+                event.waitUntil(
+                  caches.open(CACHE_NAME)
+                    .then((cache) => cache.addAll(['./', APP_URL]).catch(() => cache.add(APP_URL).catch(() => {})))
+                    .then(() => self.skipWaiting())
+                );
+              });
+
+              self.addEventListener('activate', (event) => {
+                event.waitUntil(
+                  caches.keys().then((keys) =>
+                    Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+                  ).then(() => self.clients.claim())
+                );
+              });
+
+              self.addEventListener('fetch', (event) => {
+                if (event.request.method !== 'GET') return;
+                event.respondWith(
+                  caches.match(event.request).then((cachedResponse) => {
+                    const networkFetch = fetch(event.request)
+                      .then((networkResponse) => {
+                        if (networkResponse && (networkResponse.status === 200 || networkResponse.type === 'opaque')) {
+                          const clone = networkResponse.clone();
+                          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+                        }
+                        return networkResponse;
+                      })
+                      .catch(() => cachedResponse);
+
+                    return cachedResponse || networkFetch;
+                  })
+                );
+              });
+            `;
+            const swBlob = new Blob([swCode], { type: 'application/javascript' });
+            const swUrl = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register(swUrl).catch(() => {
+              // Browsers that disallow Blob SW URLs will safely continue without SW
+            });
+          } catch (err) {
+            // Safe fallback
+          }
+        }
+      }
+
+      function updateWakeLockBadge(isActive) {
+        const badge = document.getElementById('wake-lock-badge');
+        if (!badge) return;
+        if (isActive) {
+          badge.classList.remove('hidden');
+          badge.classList.add('inline-flex');
+        } else {
+          badge.classList.add('hidden');
+          badge.classList.remove('inline-flex');
+        }
+      }
+
+      async function requestScreenWakeLock() {
+        if (!('wakeLock' in navigator)) return;
+        try {
+          if (wakeLockSentinel) return;
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          updateWakeLockBadge(true);
+          wakeLockSentinel.addEventListener('release', () => {
+            wakeLockSentinel = null;
+            updateWakeLockBadge(false);
+          });
+        } catch (err) {
+          wakeLockSentinel = null;
+          updateWakeLockBadge(false);
+        }
+      }
+
+      async function releaseScreenWakeLock() {
+        if (wakeLockSentinel) {
+          try {
+            await wakeLockSentinel.release();
+          } catch (err) {
+            // Ignore release errors
+          }
+          wakeLockSentinel = null;
+        }
+        updateWakeLockBadge(false);
+      }
+
+      function saveState() {
+        const indicator = document.getElementById('save-indicator');
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          storageAvailable = true;
+          if (indicator) {
+            indicator.textContent = 'Saved locally';
+          }
+        } catch (err) {
+          storageAvailable = false;
+          if (indicator) {
+            indicator.textContent = 'Session memory';
+          }
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return false;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state = {
+              ...createDefaultState(),
+              ...parsed,
+              customConfig: {
+                ...createDefaultState().customConfig,
+                ...(parsed.customConfig || {})
+              }
+            };
+            if (!Array.isArray(state.schedule)) state.schedule = [];
+            if (!Array.isArray(state.goals)) state.goals = [];
+            if (state.activeTab !== 'daily' && state.activeTab !== 'goals') {
+              state.activeTab = 'daily';
+            }
+            if (state.isRunning && state.lastTickTimestamp) {
+              const elapsedSec = Math.floor((Date.now() - state.lastTickTimestamp) / 1000);
+              if (elapsedSec > 0) {
+                state.remainingSeconds = Math.max(0, state.remainingSeconds - elapsedSec);
+              }
+              state.isRunning = false;
+              state.lastTickTimestamp = null;
+            }
+            return true;
+          }
+        } catch (err) {
+          storageAvailable = false;
+        }
+        return false;
+      }
+
+      // =========================================================================
+      // NON-BLOCKING NOTIFICATIONS & CONFIRM MODAL
+      // =========================================================================
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const toast = document.createElement('div');
+        const palette = {
+          success: 'bg-emerald-600 text-white border-emerald-500',
+          error: 'bg-rose-600 text-white border-rose-500',
+          info: 'bg-zinc-900 dark:bg-obsidian-800 text-white border-zinc-700'
+        };
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-xl transition-all duration-200 ${palette[type] || palette.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => {
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+          }, 220);
+        }, 2800);
+      }
+
+      let pendingConfirmCallback = null;
+
+      function openConfirmModal(title, message, onConfirm) {
+        const modal = document.getElementById('confirm-modal');
+        if (!modal) return;
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        pendingConfirmCallback = onConfirm;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirmModal() {
+        const modal = document.getElementById('confirm-modal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        pendingConfirmCallback = null;
+      }
+
+      // =========================================================================
+      // WEB AUDIO COMPLETION CHIME (Zero External URLs)
+      // =========================================================================
+      function playCompletionChime() {
+        if (!state.soundEnabled) return;
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) {
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          const now = audioCtx.currentTime;
+          const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.12 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.12 + 0.55);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.12);
+            osc.stop(now + idx * 0.12 + 0.6);
+          });
+        } catch (err) {
+          // Ignore audio errors on restricted devices
+        }
+      }
+
+      // =========================================================================
+      // STUDY METHOD & SAFE SCHEDULE GENERATION (INFINITE-LOOP PROOF)
+      // =========================================================================
+      function getActiveMethodConfig() {
+        const preset = STUDY_METHODS.find((m) => m.id === state.methodId) || STUDY_METHODS[0];
+        if (preset.id === 'custom') {
+          return {
+            id: 'custom',
+            name: 'Custom Intervals',
+            focus: clampInt(state.customConfig.focus, 1, 240, 45),
+            shortBreak: clampInt(state.customConfig.shortBreak, 0, 90, 10),
+            longBreak: clampInt(state.customConfig.longBreak, 0, 120, 25),
+            cyclesBeforeLong: clampInt(state.customConfig.cyclesBeforeLong, 1, 12, 3)
+          };
+        }
+        return preset;
+      }
+
+      function recalculateTimelineTimestamps() {
+        let cursor = parseTimeToMinutes(state.startTime);
+        state.schedule.forEach((block) => {
+          const dur = clampInt(block.duration, 1, 360, 25);
+          block.duration = dur;
+          block.startMin = cursor;
+          block.endMin = cursor + dur;
+          cursor += dur;
+        });
+      }
+
+      function generateSchedule(notify = true) {
+        pauseTimer();
+        const cfg = getActiveMethodConfig();
+        const focusLen = clampInt(cfg.focus, 1, 240, 25);
+        const shortBreakLen = clampInt(cfg.shortBreak, 0, 90, 5);
+        const longBreakLen = clampInt(cfg.longBreak, 0, 120, 15);
+        const cyclesBeforeLong = clampInt(cfg.cyclesBeforeLong, 1, 12, 4);
+        const targetMins = clampInt(state.targetMinutes, 5, 960, 180);
+
+        const blocks = [];
+        let accumulated = 0;
+        let focusCount = 0;
+        const MAX_ITERATIONS = 150; // Hard safety cap prevents browser freeze
+
+        for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
+          if (accumulated >= targetMins) break;
+
+          const remaining = targetMins - accumulated;
+          if (state.countingMode === 'wall' && remaining < 5 && focusCount > 0) {
+            break;
+          }
+
+          const currentFocusDur = state.countingMode === 'wall'
+            ? Math.min(focusLen, remaining)
+            : focusLen;
+
+          if (currentFocusDur <= 0) break;
+
+          focusCount += 1;
+          blocks.push({
+            id: uid(),
+            type: 'focus',
+            title: `Focus Block ${focusCount}`,
+            duration: currentFocusDur,
+            completed: false
+          });
+          accumulated += currentFocusDur;
+
+          if (accumulated >= targetMins) break;
+
+          const isLongBreak = focusCount % cyclesBeforeLong === 0;
+          const rawBreakDur = isLongBreak ? longBreakLen : shortBreakLen;
+
+          if (rawBreakDur > 0) {
+            if (state.countingMode === 'wall') {
+              const remAfterFocus = targetMins - accumulated;
+              if (remAfterFocus <= 5) break;
+              const actualBreak = Math.min(rawBreakDur, remAfterFocus);
+              if (actualBreak > 0) {
+                blocks.push({
+                  id: uid(),
+                  type: isLongBreak ? 'long-break' : 'short-break',
+                  title: isLongBreak ? 'Long Break' : 'Short Break',
+                  duration: actualBreak,
+                  completed: false
+                });
+                accumulated += actualBreak;
+              }
+            } else {
+              blocks.push({
+                id: uid(),
+                type: isLongBreak ? 'long-break' : 'short-break',
+                title: isLongBreak ? 'Long Break' : 'Short Break',
+                duration: rawBreakDur,
+                completed: false
+              });
+            }
+          }
+        }
+
+        // Guarantee at least 1 block always exists
+        if (blocks.length === 0) {
+          blocks.push({
+            id: uid(),
+            type: 'focus',
+            title: 'Focus Block 1',
+            duration: focusLen,
+            completed: false
+          });
+        }
+
+        state.schedule = blocks;
+        state.activeBlockIndex = 0;
+        state.remainingSeconds = blocks[0].duration * 60;
+        recalculateTimelineTimestamps();
+        saveState();
+        renderAll();
+
+        if (notify) {
+          showToast(`Generated ${focusCount} focus block${focusCount === 1 ? '' : 's'}.`, 'success');
+        }
+      }
+
+      // =========================================================================
+      // TIMER ENGINE & BLOCK CONTROLS
+      // =========================================================================
+      function startTimer() {
+        if (state.isRunning) return;
+        if (!state.schedule.length) {
+          generateSchedule(false);
+        }
+        const activeBlock = state.schedule[state.activeBlockIndex];
+        if (!activeBlock) return;
+
+        if (state.remainingSeconds <= 0) {
+          state.remainingSeconds = activeBlock.duration * 60;
+        }
+
+        state.isRunning = true;
+        state.lastTickTimestamp = Date.now();
+        requestScreenWakeLock();
+        saveState();
+        renderTimerCard();
+
+        timerInterval = setInterval(() => {
+          const now = Date.now();
+          const deltaSec = Math.floor((now - state.lastTickTimestamp) / 1000);
+          if (deltaSec >= 1) {
+            state.remainingSeconds = Math.max(0, state.remainingSeconds - deltaSec);
+            state.lastTickTimestamp = now;
+            if (state.remainingSeconds === 0) {
+              handleBlockFinished();
+            } else {
+              saveState();
+              renderTimerCard();
+            }
+          }
+        }, 250);
+      }
+
+      function pauseTimer() {
+        state.isRunning = false;
+        state.lastTickTimestamp = null;
+        releaseScreenWakeLock();
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        saveState();
+        renderTimerCard();
+      }
+
+      function toggleStartPauseTimer() {
+        if (state.isRunning) {
+          pauseTimer();
+        } else {
+          startTimer();
+        }
+      }
+
+      function resetCurrentBlockTimer() {
+        pauseTimer();
+        const activeBlock = state.schedule[state.activeBlockIndex];
+        if (activeBlock) {
+          state.remainingSeconds = activeBlock.duration * 60;
+        }
+        saveState();
+        renderTimerCard();
+      }
+
+      function handleBlockFinished() {
+        pauseTimer();
+        playCompletionChime();
+        const activeBlock = state.schedule[state.activeBlockIndex];
+        if (activeBlock) {
+          activeBlock.completed = true;
+        }
+
+        if (state.activeBlockIndex < state.schedule.length - 1) {
+          state.activeBlockIndex += 1;
+          const nextBlock = state.schedule[state.activeBlockIndex];
+          state.remainingSeconds = nextBlock.duration * 60;
+          saveState();
+          renderTimerCard();
+          renderScheduleTimeline();
+          showToast(`Completed! Up next: ${nextBlock.title}`, 'success');
+          if (state.autoAdvance) {
+            startTimer();
+          }
+        } else {
+          saveState();
+          renderTimerCard();
+          renderScheduleTimeline();
+          showToast('All scheduled study blocks completed!', 'success');
+        }
+      }
+
+      function completeAndAdvanceBlock() {
+        const wasRunning = state.isRunning;
+        pauseTimer();
+        const activeBlock = state.schedule[state.activeBlockIndex];
+        if (activeBlock) {
+          activeBlock.completed = true;
+        }
+        if (state.activeBlockIndex < state.schedule.length - 1) {
+          state.activeBlockIndex += 1;
+          state.remainingSeconds = state.schedule[state.activeBlockIndex].duration * 60;
+          saveState();
+          renderTimerCard();
+          renderScheduleTimeline();
+          if (wasRunning && state.autoAdvance) {
+            startTimer();
+          }
+        } else {
+          state.remainingSeconds = 0;
+          saveState();
+          renderTimerCard();
+          renderScheduleTimeline();
+          showToast('Final block marked complete!', 'success');
+        }
+      }
+
+      function selectScheduleBlock(index) {
+        if (index < 0 || index >= state.schedule.length) return;
+        pauseTimer();
+        state.activeBlockIndex = index;
+        state.remainingSeconds = state.schedule[index].duration * 60;
+        saveState();
+        renderTimerCard();
+        renderScheduleTimeline();
+      }
+
+      function toggleBlockCompleted(index) {
+        const block = state.schedule[index];
+        if (!block) return;
+        block.completed = !block.completed;
+        saveState();
+        renderTimerCard();
+        renderScheduleTimeline();
+      }
+
+      function moveScheduleBlock(index, direction) {
+        const targetIdx = index + direction;
+        if (targetIdx < 0 || targetIdx >= state.schedule.length) return;
+        const activeId = state.schedule[state.activeBlockIndex]?.id;
+        const temp = state.schedule[index];
+        state.schedule[index] = state.schedule[targetIdx];
+        state.schedule[targetIdx] = temp;
+
+        const newActiveIdx = state.schedule.findIndex((b) => b.id === activeId);
+        if (newActiveIdx !== -1) state.activeBlockIndex = newActiveIdx;
+
+        recalculateTimelineTimestamps();
+        saveState();
+        renderTimerCard();
+        renderScheduleTimeline();
+      }
+
+      function deleteScheduleBlock(index) {
+        if (state.schedule.length <= 1) {
+          showToast('At least one block must remain in the timeline.', 'error');
+          return;
+        }
+        if (index === state.activeBlockIndex) {
+          pauseTimer();
+        }
+        state.schedule.splice(index, 1);
+        if (state.activeBlockIndex >= state.schedule.length) {
+          state.activeBlockIndex = state.schedule.length - 1;
+        }
+        if (!state.isRunning) {
+          state.remainingSeconds = state.schedule[state.activeBlockIndex].duration * 60;
+        }
+        recalculateTimelineTimestamps();
+        saveState();
+        renderTimerCard();
+        renderScheduleTimeline();
+      }
+
+      function addExtraFocusBlock() {
+        const cfg = getActiveMethodConfig();
+        const focusCount = state.schedule.filter((b) => b.type === 'focus').length + 1;
+        state.schedule.push({
+          id: uid(),
+          type: 'focus',
+          title: `Focus Block ${focusCount}`,
+          duration: cfg.focus,
+          completed: false
+        });
+        recalculateTimelineTimestamps();
+        saveState();
+        renderTimerCard();
+        renderScheduleTimeline();
+        showToast('Added extra focus block.', 'info');
+      }
+
+      // =========================================================================
+      // LONG-TERM GOALS CALCULATIONS & LOGIC
+      // =========================================================================
+      function getDefaultFutureDateString(daysAhead = 30) {
+        const dt = new Date();
+        dt.setDate(dt.getDate() + daysAhead);
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const d = String(dt.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function calculateDaysUntil(targetDateStr) {
+        if (!targetDateStr) return null;
+        const parts = targetDateStr.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+        const targetLocal = new Date(parts[0], parts[1] - 1, parts[2]);
+        const now = new Date();
+        const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const diffMs = targetLocal.getTime() - todayLocal.getTime();
+        return Math.round(diffMs / (1000 * 60 * 60 * 24));
+      }
+
+      function formatFriendlyDate(targetDateStr) {
+        if (!targetDateStr) return '';
+        const parts = targetDateStr.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return targetDateStr;
+        const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+        return dt.toLocaleDateString(undefined, {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric'
+        });
+      }
+
+      function formatCleanNumber(num) {
+        if (!Number.isFinite(num)) return '0';
+        return Number.isInteger(num) ? String(num) : num.toFixed(1).replace(/\.0$/, '');
+      }
+
+      function formatPaceNumber(num) {
+        if (!Number.isFinite(num) || num <= 0) return '0';
+        if (num >= 100) return Math.round(num).toString();
+        if (num >= 10) return num.toFixed(1).replace(/\.0$/, '');
+        return num.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+      }
+
+      function computeGoalMetrics(goal) {
+        const unitSuffix = goal.unit ? ` ${goal.unit}` : '';
+        if (goal.mode === 'countdown') {
+          const daysLeft = calculateDaysUntil(goal.targetDate);
+          return {
+            daysLeft,
+            formattedDate: formatFriendlyDate(goal.targetDate)
+          };
+        }
+
+        const current = Math.max(0, Number(goal.current) || 0);
+        const target = Math.max(0.01, Number(goal.target) || 1);
+        const rawPct = (current / target) * 100;
+        const clampedPct = Math.min(100, Math.max(0, rawPct));
+        const remaining = Math.max(0, target - current);
+
+        if (goal.mode === 'progress') {
+          return {
+            current,
+            target,
+            unitSuffix,
+            percentage: rawPct,
+            clampedPct,
+            remaining
+          };
+        }
+
+        const daysLeft = calculateDaysUntil(goal.targetDate);
+        const effectiveDays = daysLeft !== null && daysLeft > 0 ? daysLeft : 1;
+        const dailyRequiredRemaining = remaining / effectiveDays;
+        const dailyFromTotal = target / effectiveDays;
+
+        return {
+          current,
+          target,
+          unitSuffix,
+          percentage: rawPct,
+          clampedPct,
+          remaining,
+          daysLeft,
+          formattedDate: formatFriendlyDate(goal.targetDate),
+          dailyRequiredRemaining,
+          dailyFromTotal
+        };
+      }
+
+      function setGoalFormMode(mode) {
+        selectedGoalFormMode = mode;
+        const numericFields = document.getElementById('goal-numeric-fields');
+        const dateField = document.getElementById('goal-date-field');
+
+        document.querySelectorAll('.goal-mode-btn').forEach((btn) => {
+          const isSelected = btn.dataset.goalMode === mode;
+          if (isSelected) {
+            btn.className = 'goal-mode-btn p-3 rounded-xl border text-left transition bg-indigo-500/10 border-indigo-500 text-indigo-700 dark:text-indigo-300 shadow-sm';
+          } else {
+            btn.className = 'goal-mode-btn p-3 rounded-xl border text-left transition bg-zinc-50 hover:bg-zinc-100 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border-zinc-200 dark:border-obsidian-700 text-zinc-700 dark:text-zinc-300';
+          }
+        });
+
+        if (mode === 'countdown') {
+          numericFields.classList.add('hidden');
+          dateField.classList.remove('hidden');
+        } else if (mode === 'progress') {
+          numericFields.classList.remove('hidden');
+          dateField.classList.add('hidden');
+        } else {
+          numericFields.classList.remove('hidden');
+          dateField.classList.remove('hidden');
+        }
+
+        updateGoalLivePreview();
+      }
+
+      function updateGoalLivePreview() {
+        const previewEl = document.getElementById('goal-live-preview');
+        if (!previewEl) return;
+
+        const current = parseFloat(document.getElementById('goal-current-input').value) || 0;
+        const target = parseFloat(document.getElementById('goal-target-num-input').value) || 0;
+        const unit = document.getElementById('goal-unit-input').value.trim();
+        const targetDate = document.getElementById('goal-date-input').value;
+        const unitLabel = unit ? ` ${unit}` : '';
+
+        if (selectedGoalFormMode === 'countdown') {
+          const days = calculateDaysUntil(targetDate);
+          if (days === null) {
+            previewEl.textContent = 'Select a target date to preview days remaining.';
+          } else if (days > 0) {
+            previewEl.innerHTML = `<span class="font-mono font-bold text-indigo-600 dark:text-indigo-400">${days} day${days === 1 ? '' : 's'}</span> remaining until ${formatFriendlyDate(targetDate)}.`;
+          } else if (days === 0) {
+            previewEl.innerHTML = `<span class="font-bold text-emerald-600 dark:text-emerald-400">Target day is today!</span>`;
+          } else {
+            previewEl.innerHTML = `<span class="font-mono font-bold text-rose-600 dark:text-rose-400">${Math.abs(days)} day${Math.abs(days) === 1 ? '' : 's'}</span> past target date.`;
+          }
+          return;
+        }
+
+        if (target <= 0) {
+          previewEl.textContent = 'Enter a target number greater than 0.';
+          return;
+        }
+
+        const pct = ((current / target) * 100).toFixed(1).replace(/\.0$/, '');
+
+        if (selectedGoalFormMode === 'progress') {
+          const rem = Math.max(0, target - current);
+          previewEl.innerHTML = `<span class="font-mono font-bold text-indigo-600 dark:text-indigo-400">${pct}%</span> complete (${formatCleanNumber(current)} / ${formatCleanNumber(target)}${unitLabel}) • <span class="font-mono">${formatCleanNumber(rem)}${unitLabel}</span> left.`;
+          return;
+        }
+
+        const days = calculateDaysUntil(targetDate);
+        if (days === null) {
+          previewEl.textContent = 'Pick a target date to calculate required daily pace.';
+          return;
+        }
+        const rem = Math.max(0, target - current);
+        const effDays = days > 0 ? days : 1;
+        const paceRem = formatPaceNumber(rem / effDays);
+        const paceTotal = formatPaceNumber(target / effDays);
+
+        if (days <= 0) {
+          previewEl.innerHTML = `<span class="font-mono font-bold text-rose-600 dark:text-rose-400">${pct}%</span> done — deadline ${days === 0 ? 'is today' : 'has passed'} (${formatCleanNumber(rem)}${unitLabel} remaining).`;
+        } else {
+          previewEl.innerHTML = `<span class="font-mono font-bold text-emerald-600 dark:text-emerald-400">${paceRem}${unitLabel} / day</span> needed over <span class="font-mono font-semibold">${days}d</span> (${pct}% done • total/days = ${paceTotal}/day).`;
+        }
+      }
+
+      function addLongTermGoal(e) {
+        e.preventDefault();
+        const titleInput = document.getElementById('goal-title-input');
+        const title = titleInput.value.trim();
+        if (!title) {
+          showToast('Please enter a goal title.', 'error');
+          return;
+        }
+
+        const mode = selectedGoalFormMode;
+        const targetDate = document.getElementById('goal-date-input').value;
+        const current = Math.max(0, parseFloat(document.getElementById('goal-current-input').value) || 0);
+        const target = parseFloat(document.getElementById('goal-target-num-input').value) || 0;
+        const unit = document.getElementById('goal-unit-input').value.trim();
+
+        if ((mode === 'countdown' || mode === 'paced') && !targetDate) {
+          showToast('Please select a target date.', 'error');
+          return;
+        }
+
+        if ((mode === 'progress' || mode === 'paced') && target <= 0) {
+          showToast('Target number must be greater than 0.', 'error');
+          return;
+        }
+
+        state.goals.unshift({
+          id: uid(),
+          mode,
+          title,
+          targetDate: mode === 'progress' ? null : targetDate,
+          current: mode === 'countdown' ? null : current,
+          target: mode === 'countdown' ? null : target,
+          unit: mode === 'countdown' ? '' : unit,
+          createdAt: new Date().toISOString()
+        });
+
+        saveState();
+        titleInput.value = '';
+        renderGoalsTab();
+        showToast('Long-term goal added!', 'success');
+      }
+
+      function updateGoalCurrentValue(goalId, deltaOrAbsolute, isAbsolute = false) {
+        const goal = state.goals.find((g) => g.id === goalId);
+        if (!goal || goal.mode === 'countdown') return;
+        const nextVal = isAbsolute
+          ? Math.max(0, Number(deltaOrAbsolute) || 0)
+          : Math.max(0, Math.round(((Number(goal.current) || 0) + deltaOrAbsolute) * 100) / 100);
+        goal.current = nextVal;
+        saveState();
+        renderGoalsTab();
+      }
+
+      function deleteLongTermGoal(goalId) {
+        state.goals = state.goals.filter((g) => g.id !== goalId);
+        saveState();
+        renderGoalsTab();
+        showToast('Goal removed.', 'info');
+      }
+
+      // =========================================================================
+      // BACKUP EXPORT / IMPORT & RESET
+      // =========================================================================
+      function exportBackupJSON() {
+        try {
+          const dataStr = JSON.stringify(state, null, 2);
+          const blob = new Blob([dataStr], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const dateSlug = new Date().toISOString().slice(0, 10);
+          a.href = url;
+          a.download = `cadence-study-backup-${dateSlug}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Study plan & goals exported to JSON.', 'success');
+        } catch (err) {
+          showToast('Export failed.', 'error');
+        }
+      }
+
+      function importBackupJSON(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            if (!parsed || !Array.isArray(parsed.schedule)) {
+              throw new Error('Invalid backup format');
+            }
+            pauseTimer();
+            state = {
+              ...createDefaultState(),
+              ...parsed,
+              goals: Array.isArray(parsed.goals) ? parsed.goals : [],
+              isRunning: false,
+              lastTickTimestamp: null
+            };
+            saveState();
+            renderAll();
+            showToast('Backup restored successfully.', 'success');
+          } catch (err) {
+            showToast('Invalid JSON backup file.', 'error');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // =========================================================================
+      // UI RENDERING FUNCTIONS
+      // =========================================================================
+      function applyTheme() {
+        const htmlEl = document.documentElement;
+        if (state.theme === 'dark') {
+          htmlEl.classList.add('dark');
+        } else {
+          htmlEl.classList.remove('dark');
+        }
+      }
+
+      function renderHeaderDate() {
+        const label = document.getElementById('header-date-label');
+        if (!label) return;
+        label.textContent = new Date().toLocaleDateString(undefined, {
+          weekday: 'long',
+          month: 'short',
+          day: 'numeric'
+        });
+      }
+
+      function renderActiveTab() {
+        const dailyView = document.getElementById('view-daily');
+        const goalsView = document.getElementById('view-goals');
+        const btnDaily = document.getElementById('tab-btn-daily');
+        const btnGoals = document.getElementById('tab-btn-goals');
+
+        if (state.activeTab === 'goals') {
+          dailyView.classList.add('hidden');
+          dailyView.classList.remove('grid');
+          goalsView.classList.remove('hidden');
+          goalsView.classList.add('grid');
+
+          btnGoals.className = 'nav-tab-btn flex-1 sm:flex-initial justify-center px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white dark:bg-obsidian-800 text-zinc-900 dark:text-white shadow-sm';
+          btnDaily.className = 'nav-tab-btn flex-1 sm:flex-initial justify-center px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200';
+        } else {
+          goalsView.classList.add('hidden');
+          goalsView.classList.remove('grid');
+          dailyView.classList.remove('hidden');
+          dailyView.classList.add('grid');
+
+          btnDaily.className = 'nav-tab-btn flex-1 sm:flex-initial justify-center px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white dark:bg-obsidian-800 text-zinc-900 dark:text-white shadow-sm';
+          btnGoals.className = 'nav-tab-btn flex-1 sm:flex-initial justify-center px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200';
+        }
+      }
+
+      function renderMethodPresets() {
+        const grid = document.getElementById('method-presets-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+
+        STUDY_METHODS.forEach((method) => {
+          const isSelected = state.methodId === method.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isSelected
+            ? 'p-3 rounded-xl border text-left transition bg-indigo-500/10 border-indigo-500 text-indigo-700 dark:text-indigo-300 shadow-sm'
+            : 'p-3 rounded-xl border text-left transition bg-zinc-50 hover:bg-zinc-100 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border-zinc-200 dark:border-obsidian-700 text-zinc-700 dark:text-zinc-300';
+
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold truncate">${escapeHtml(method.name)}</span>
+              <span class="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 shrink-0">${escapeHtml(method.tag)}</span>
+            </div>
+            <p class="text-[11px] opacity-75 mt-1 line-clamp-2">${escapeHtml(method.description)}</p>
+          `;
+
+          btn.addEventListener('click', () => {
+            state.methodId = method.id;
+            saveState();
+            renderConfigInputs();
+          });
+
+          grid.appendChild(btn);
+        });
+      }
+
+      function renderConfigInputs() {
+        renderMethodPresets();
+        const cfg = getActiveMethodConfig();
+
+        const methodBadge = document.getElementById('method-badge');
+        if (methodBadge) {
+          methodBadge.textContent = `${cfg.focus}m / ${cfg.shortBreak}m`;
+        }
+
+        const customPanel = document.getElementById('custom-method-panel');
+        if (customPanel) {
+          if (state.methodId === 'custom') {
+            customPanel.classList.remove('hidden');
+          } else {
+            customPanel.classList.add('hidden');
+          }
+        }
+
+        const customFocus = document.getElementById('custom-focus');
+        const customShort = document.getElementById('custom-short');
+        const customLong = document.getElementById('custom-long');
+        const customCycles = document.getElementById('custom-cycles');
+        if (customFocus && document.activeElement !== customFocus) customFocus.value = cfg.focus;
+        if (customShort && document.activeElement !== customShort) customShort.value = cfg.shortBreak;
+        if (customLong && document.activeElement !== customLong) customLong.value = cfg.longBreak;
+        if (customCycles && document.activeElement !== customCycles) customCycles.value = cfg.cyclesBeforeLong;
+
+        const targetHoursEl = document.getElementById('target-hours');
+        const targetMinsEl = document.getElementById('target-minutes');
+        const h = Math.floor(state.targetMinutes / 60);
+        const m = state.targetMinutes % 60;
+        if (targetHoursEl && document.activeElement !== targetHoursEl) targetHoursEl.value = h;
+        if (targetMinsEl && document.activeElement !== targetMinsEl) targetMinsEl.value = m;
+
+        const summaryBadge = document.getElementById('target-summary-badge');
+        if (summaryBadge) {
+          summaryBadge.textContent = formatDurationHuman(state.targetMinutes);
+        }
+
+        document.querySelectorAll('.preset-duration-btn').forEach((btn) => {
+          const mins = parseInt(btn.dataset.presetMins, 10);
+          if (mins === state.targetMinutes) {
+            btn.className = 'preset-duration-btn px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-indigo-600 text-white border border-indigo-500 transition';
+          } else {
+            btn.className = 'preset-duration-btn px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-zinc-100 hover:bg-zinc-200 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border border-zinc-200/80 dark:border-obsidian-700 text-zinc-700 dark:text-zinc-300 transition';
+          }
+        });
+
+        const startTimeInput = document.getElementById('start-time-input');
+        if (startTimeInput && document.activeElement !== startTimeInput) {
+          startTimeInput.value = state.startTime;
+        }
+
+        const countingSelect = document.getElementById('counting-mode-select');
+        if (countingSelect) {
+          countingSelect.value = state.countingMode;
+        }
+      }
+
+      function renderTimerCard() {
+        const activeBlock = state.schedule[state.activeBlockIndex] || {
+          type: 'focus',
+          title: 'Focus Block 1',
+          duration: 25,
+          startMin: parseTimeToMinutes(state.startTime),
+          endMin: parseTimeToMinutes(state.startTime) + 25
+        };
+
+        const isFocus = activeBlock.type === 'focus';
+        const totalSec = Math.max(1, activeBlock.duration * 60);
+        const fraction = Math.min(1, Math.max(0, state.remainingSeconds / totalSec));
+        const dashOffset = RING_CIRCUMFERENCE * (1 - fraction);
+
+        const ring = document.getElementById('timer-progress-ring');
+        const accentBar = document.getElementById('timer-accent-bar');
+        const phaseBadge = document.getElementById('timer-phase-badge');
+
+        if (ring) {
+          ring.style.strokeDashoffset = String(dashOffset);
+          ring.classList.toggle('text-indigo-500', isFocus);
+          ring.classList.toggle('text-emerald-500', !isFocus);
+        }
+        if (accentBar) {
+          accentBar.classList.toggle('bg-indigo-500', isFocus);
+          accentBar.classList.toggle('bg-emerald-500', !isFocus);
+        }
+        if (phaseBadge) {
+          phaseBadge.textContent = isFocus ? 'Focus' : (activeBlock.type === 'long-break' ? 'Long Break' : 'Short Break');
+          phaseBadge.className = isFocus
+            ? 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 mb-1.5'
+            : 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mb-1.5';
+        }
+
+        const display = document.getElementById('timer-display');
+        if (display) {
+          display.textContent = formatTimerClock(state.remainingSeconds);
+        }
+
+        const counter = document.getElementById('timer-block-counter');
+        if (counter) {
+          counter.textContent = `Block ${Math.min(state.schedule.length, state.activeBlockIndex + 1)} of ${Math.max(1, state.schedule.length)}`;
+        }
+
+        const titleEl = document.getElementById('active-block-title');
+        if (titleEl) {
+          titleEl.textContent = activeBlock.title;
+        }
+
+        const windowEl = document.getElementById('active-block-time-window');
+        if (windowEl) {
+          windowEl.textContent = `Scheduled: ${formatMinutesToHHMM(activeBlock.startMin)} – ${formatMinutesToHHMM(activeBlock.endMin)} (${activeBlock.duration} min)`;
+        }
+
+        // Start / Pause button state
+        const playIcon = document.getElementById('icon-play');
+        const pauseIcon = document.getElementById('icon-pause');
+        const startPauseText = document.getElementById('timer-start-pause-text');
+        if (playIcon && pauseIcon && startPauseText) {
+          if (state.isRunning) {
+            playIcon.classList.add('hidden');
+            pauseIcon.classList.remove('hidden');
+            startPauseText.textContent = 'Pause';
+          } else {
+            playIcon.classList.remove('hidden');
+            pauseIcon.classList.add('hidden');
+            startPauseText.textContent = isFocus ? 'Start Focus' : 'Start Break';
+          }
+        }
+
+        // Auto-Next button state
+        const autoBtn = document.getElementById('auto-advance-toggle');
+        const autoLabel = document.getElementById('auto-advance-label');
+        if (autoBtn && autoLabel) {
+          autoLabel.textContent = state.autoAdvance ? 'Auto-Next: On' : 'Auto-Next: Off';
+          autoBtn.className = state.autoAdvance
+            ? 'px-2.5 py-1 rounded-lg text-xs font-medium border transition flex items-center gap-1.5 bg-indigo-500/10 border-indigo-500/30 text-indigo-600 dark:text-indigo-400'
+            : 'px-2.5 py-1 rounded-lg text-xs font-medium border transition flex items-center gap-1.5 bg-zinc-100 dark:bg-obsidian-850 border-zinc-200 dark:border-obsidian-700 text-zinc-500 dark:text-zinc-400';
+        }
+
+        // Sound icon state
+        const soundOn = document.getElementById('icon-sound-on');
+        const soundOff = document.getElementById('icon-sound-off');
+        if (soundOn && soundOff) {
+          soundOn.classList.toggle('hidden', !state.soundEnabled);
+          soundOff.classList.toggle('hidden', state.soundEnabled);
+        }
+
+        // Daily Focus Progress calculation
+        const focusBlocks = state.schedule.filter((b) => b.type === 'focus');
+        const totalFocusMins = focusBlocks.reduce((acc, b) => acc + b.duration, 0);
+        const completedFocusMins = focusBlocks
+          .filter((b) => b.completed)
+          .reduce((acc, b) => acc + b.duration, 0);
+        const pct = totalFocusMins > 0 ? Math.min(100, Math.round((completedFocusMins / totalFocusMins) * 100)) : 0;
+
+        const progressText = document.getElementById('daily-progress-text');
+        const progressBar = document.getElementById('daily-progress-bar');
+        if (progressText) {
+          progressText.textContent = `${completedFocusMins}m / ${totalFocusMins}m (${pct}%)`;
+        }
+        if (progressBar) {
+          progressBar.style.width = `${pct}%`;
+        }
+      }
+
+      function renderScheduleTimeline() {
+        const container = document.getElementById('schedule-timeline-container');
+        const statsEl = document.getElementById('schedule-overview-stats');
+        if (!container) return;
+
+        const focusBlocks = state.schedule.filter((b) => b.type === 'focus');
+        const breakBlocks = state.schedule.filter((b) => b.type !== 'focus');
+        const totalFocusMins = focusBlocks.reduce((acc, b) => acc + b.duration, 0);
+        const totalBreakMins = breakBlocks.reduce((acc, b) => acc + b.duration, 0);
+        const lastEndMin = state.schedule.length > 0
+          ? state.schedule[state.schedule.length - 1].endMin
+          : parseTimeToMinutes(state.startTime);
+
+        if (statsEl) {
+          statsEl.textContent = `${focusBlocks.length} Focus Block${focusBlocks.length === 1 ? '' : 's'} • ${formatDurationHuman(totalFocusMins)} Focus • ${formatDurationHuman(totalBreakMins)} Break • Ends at ${formatMinutesToHHMM(lastEndMin)}`;
+        }
+
+        container.innerHTML = '';
+
+        state.schedule.forEach((block, index) => {
+          const isFocus = block.type === 'focus';
+          const isActive = index === state.activeBlockIndex;
+
+          const row = document.createElement('div');
+          row.className = `group flex items-center gap-2.5 sm:gap-3 p-3 rounded-xl border transition ${
+            isActive
+              ? 'bg-indigo-500/8 dark:bg-indigo-500/10 border-indigo-500/60 shadow-sm'
+              : block.completed
+                ? 'bg-zinc-50/70 dark:bg-obsidian-850/40 border-zinc-200/70 dark:border-obsidian-800/70 opacity-70'
+                : 'bg-zinc-50/60 hover:bg-zinc-100/70 dark:bg-obsidian-850/70 dark:hover:bg-obsidian-800/80 border-zinc-200/80 dark:border-obsidian-800'
+          }`;
+
+          // Completion Checkbox
+          const checkBtn = document.createElement('button');
+          checkBtn.type = 'button';
+          checkBtn.title = block.completed ? 'Mark Incomplete' : 'Mark Complete';
+          checkBtn.className = `w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${
+            block.completed
+              ? 'bg-emerald-500 border-emerald-500 text-white'
+              : 'border-zinc-300 dark:border-obsidian-600 hover:border-indigo-500'
+          }`;
+          checkBtn.innerHTML = block.completed
+            ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>'
+            : '';
+          checkBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleBlockCompleted(index);
+          });
+
+          // Time Stamp Pill
+          const timeBadge = document.createElement('button');
+          timeBadge.type = 'button';
+          timeBadge.title = 'Load block into timer';
+          timeBadge.className = 'text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 shrink-0 text-left';
+          timeBadge.textContent = `${formatMinutesToHHMM(block.startMin)}–${formatMinutesToHHMM(block.endMin)}`;
+          timeBadge.addEventListener('click', () => selectScheduleBlock(index));
+
+          // Inline Editable Title
+          const titleInput = document.createElement('input');
+          titleInput.type = 'text';
+          titleInput.value = block.title;
+          titleInput.ariaLabel = 'Block title';
+          titleInput.className = `flex-1 min-w-0 bg-transparent text-sm font-medium focus:outline-none focus:bg-white dark:focus:bg-obsidian-900 focus:px-2 focus:py-0.5 rounded-lg transition ${
+            block.completed ? 'line-through text-zinc-400' : 'text-zinc-900 dark:text-zinc-100'
+          }`;
+          titleInput.addEventListener('change', (e) => {
+            const trimmed = e.target.value.trim();
+            block.title = trimmed || (isFocus ? `Focus Block ${index + 1}` : 'Break');
+            e.target.value = block.title;
+            saveState();
+            if (index === state.activeBlockIndex) {
+              renderTimerCard();
+            }
+          });
+
+          // Phase & Duration Tag
+          const durTag = document.createElement('span');
+          durTag.className = `px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold shrink-0 ${
+            isFocus
+              ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
+              : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+          }`;
+          durTag.textContent = `${block.duration}m`;
+
+          // Block Controls (Select, Move Up/Down, Delete)
+          const controls = document.createElement('div');
+          controls.className = 'flex items-center gap-1 shrink-0';
+
+          const playThisBtn = document.createElement('button');
+          playThisBtn.type = 'button';
+          playThisBtn.title = 'Focus on this block';
+          playThisBtn.className = 'p-1.5 rounded-lg text-zinc-400 hover:text-indigo-500 hover:bg-indigo-500/10 transition';
+          playThisBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
+          playThisBtn.addEventListener('click', () => selectScheduleBlock(index));
+
+          const upBtn = document.createElement('button');
+          upBtn.type = 'button';
+          upBtn.title = 'Move up';
+          upBtn.disabled = index === 0;
+          upBtn.className = 'p-1 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 disabled:opacity-25 transition hidden sm:inline-flex';
+          upBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"></polyline></svg>';
+          upBtn.addEventListener('click', () => moveScheduleBlock(index, -1));
+
+          const downBtn = document.createElement('button');
+          downBtn.type = 'button';
+          downBtn.title = 'Move down';
+          downBtn.disabled = index === state.schedule.length - 1;
+          downBtn.className = 'p-1 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 disabled:opacity-25 transition hidden sm:inline-flex';
+          downBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+          downBtn.addEventListener('click', () => moveScheduleBlock(index, 1));
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.title = 'Delete block';
+          delBtn.className = 'p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 transition';
+          delBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+          delBtn.addEventListener('click', () => deleteScheduleBlock(index));
+
+          controls.appendChild(playThisBtn);
+          controls.appendChild(upBtn);
+          controls.appendChild(downBtn);
+          controls.appendChild(delBtn);
+
+          row.appendChild(checkBtn);
+          row.appendChild(timeBadge);
+          row.appendChild(titleInput);
+          row.appendChild(durTag);
+          row.appendChild(controls);
+
+          container.appendChild(row);
+        });
+      }
+
+      function renderGoalsTab() {
+        const badge = document.getElementById('goals-count-badge');
+        if (badge) {
+          badge.textContent = String(state.goals.length);
+        }
+
+        const container = document.getElementById('goals-list-container');
+        if (!container) return;
+
+        if (state.goals.length === 0) {
+          container.innerHTML = `
+            <div class="text-center py-12 px-4 rounded-2xl border border-dashed border-zinc-200 dark:border-obsidian-700 bg-zinc-50/50 dark:bg-obsidian-850/40">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <circle cx="12" cy="12" r="6"></circle>
+                  <circle cx="12" cy="12" r="2"></circle>
+                </svg>
+              </div>
+              <h3 class="text-sm font-semibold text-zinc-900 dark:text-white mb-1">No long-term goals yet</h3>
+              <p class="text-xs text-zinc-500 dark:text-zinc-400 max-w-sm mx-auto">
+                Add an exam countdown, a syllabus completion tracker, or a paced deadline goal on the left to track your progress over time.
+              </p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = '';
+
+        state.goals.forEach((goal) => {
+          const metrics = computeGoalMetrics(goal);
+          const card = document.createElement('div');
+          card.className = 'p-4 sm:p-5 rounded-2xl border border-zinc-200 dark:border-obsidian-800 bg-zinc-50/60 dark:bg-obsidian-850/70 transition hover:border-zinc-300 dark:hover:border-obsidian-700';
+
+          let modeBadgeHTML = '';
+          let bodyHTML = '';
+
+          if (goal.mode === 'countdown') {
+            modeBadgeHTML = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">Date Countdown</span>`;
+
+            let countdownHeadline = '';
+            if (metrics.daysLeft > 0) {
+              countdownHeadline = `<span class="text-2xl sm:text-3xl font-mono font-bold tabular-nums text-zinc-900 dark:text-white">${metrics.daysLeft}</span> <span class="text-sm font-medium text-zinc-500 dark:text-zinc-400">day${metrics.daysLeft === 1 ? '' : 's'} left</span>`;
+            } else if (metrics.daysLeft === 0) {
+              countdownHeadline = `<span class="text-xl font-bold text-emerald-600 dark:text-emerald-400">Target Day is Today!</span>`;
+            } else {
+              countdownHeadline = `<span class="text-2xl font-mono font-bold tabular-nums text-rose-600 dark:text-rose-400">${Math.abs(metrics.daysLeft)}</span> <span class="text-sm font-medium text-rose-500">day${Math.abs(metrics.daysLeft) === 1 ? '' : 's'} overdue</span>`;
+            }
+
+            bodyHTML = `
+              <div class="mt-3 flex flex-wrap items-baseline justify-between gap-2">
+                <div>${countdownHeadline}</div>
+                <div class="text-xs font-mono text-zinc-500 dark:text-zinc-400">Target Date: ${metrics.formattedDate}</div>
+              </div>
+            `;
+          } else if (goal.mode === 'progress') {
+            modeBadgeHTML = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">Progress %</span>`;
+            const pctDisplay = metrics.percentage.toFixed(1).replace(/\.0$/, '');
+            const isDone = metrics.current >= metrics.target;
+
+            bodyHTML = `
+              <div class="mt-3">
+                <div class="flex items-baseline justify-between gap-2 mb-2">
+                  <div class="flex items-baseline gap-2">
+                    <span class="text-2xl font-mono font-bold tabular-nums ${isDone ? 'text-emerald-600 dark:text-emerald-400' : 'text-indigo-600 dark:text-indigo-400'}">${pctDisplay}%</span>
+                    <span class="text-xs font-mono text-zinc-500 dark:text-zinc-400">
+                      (${formatCleanNumber(metrics.current)} / ${formatCleanNumber(metrics.target)}${metrics.unitSuffix})
+                    </span>
+                  </div>
+                  <span class="text-xs font-mono text-zinc-500 dark:text-zinc-400">
+                    ${isDone ? 'Completed!' : `${formatCleanNumber(metrics.remaining)}${metrics.unitSuffix} left`}
+                  </span>
+                </div>
+
+                <div class="w-full h-2.5 rounded-full bg-zinc-200/80 dark:bg-obsidian-800 overflow-hidden mb-3">
+                  <div class="h-full rounded-full transition-all duration-300 ${isDone ? 'bg-emerald-500' : 'bg-indigo-500'}" style="width: ${metrics.clampedPct}%"></div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-200/70 dark:border-obsidian-800">
+                  <span class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">Update Current Progress:</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-action="dec" class="goal-step-btn px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-700 hover:bg-zinc-100 dark:hover:bg-obsidian-800 transition">-1</button>
+                    <input type="number" step="any" min="0" value="${metrics.current}" aria-label="Current value for ${escapeHtml(goal.title)}" class="goal-inline-current w-20 px-2 py-1 rounded-lg text-xs font-mono text-center bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    <button type="button" data-action="inc" class="goal-step-btn px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-700 hover:bg-zinc-100 dark:hover:bg-obsidian-800 transition">+1</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          } else {
+            modeBadgeHTML = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">Paced Target</span>`;
+            const pctDisplay = metrics.percentage.toFixed(1).replace(/\.0$/, '');
+            const isDone = metrics.current >= metrics.target;
+            const paceStr = formatPaceNumber(metrics.dailyRequiredRemaining);
+            const totalDivDaysStr = formatPaceNumber(metrics.dailyFromTotal);
+
+            let paceBadgeHTML = '';
+            if (isDone) {
+              paceBadgeHTML = `<span class="text-sm font-bold text-emerald-600 dark:text-emerald-400">Goal Completed!</span>`;
+            } else if (metrics.daysLeft > 0) {
+              paceBadgeHTML = `<span class="text-xl sm:text-2xl font-mono font-bold tabular-nums text-emerald-600 dark:text-emerald-400">${paceStr}${metrics.unitSuffix} / day</span>`;
+            } else if (metrics.daysLeft === 0) {
+              paceBadgeHTML = `<span class="text-base font-mono font-bold text-amber-600 dark:text-amber-400">${formatCleanNumber(metrics.remaining)}${metrics.unitSuffix} due today</span>`;
+            } else {
+              paceBadgeHTML = `<span class="text-base font-mono font-bold text-rose-600 dark:text-rose-400">${Math.abs(metrics.daysLeft)}d overdue (${formatCleanNumber(metrics.remaining)}${metrics.unitSuffix} left)</span>`;
+            }
+
+            bodyHTML = `
+              <div class="mt-3">
+                <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                  <div>
+                    ${paceBadgeHTML}
+                    ${!isDone && metrics.daysLeft > 0 ? `<div class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 mt-0.5">Remaining pace (${formatCleanNumber(metrics.remaining)} ÷ ${metrics.daysLeft}d) • Overall avg: ${totalDivDaysStr}${metrics.unitSuffix}/day</div>` : ''}
+                  </div>
+                  <div class="text-right">
+                    <span class="text-sm font-mono font-bold text-zinc-900 dark:text-white">${pctDisplay}%</span>
+                    <div class="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                      ${metrics.daysLeft >= 0 ? `${metrics.daysLeft}d left` : 'Past due'} • ${metrics.formattedDate}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="w-full h-2.5 rounded-full bg-zinc-200/80 dark:bg-obsidian-800 overflow-hidden mb-3">
+                  <div class="h-full rounded-full transition-all duration-300 ${isDone ? 'bg-emerald-500' : 'bg-gradient-to-r from-indigo-500 to-emerald-500'}" style="width: ${metrics.clampedPct}%"></div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-200/70 dark:border-obsidian-800">
+                  <span class="text-xs font-mono text-zinc-500 dark:text-zinc-400">
+                    Progress: <strong class="text-zinc-800 dark:text-zinc-200">${formatCleanNumber(metrics.current)}</strong> / ${formatCleanNumber(metrics.target)}${metrics.unitSuffix}
+                  </span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-action="dec" class="goal-step-btn px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-700 hover:bg-zinc-100 dark:hover:bg-obsidian-800 transition">-1</button>
+                    <input type="number" step="any" min="0" value="${metrics.current}" aria-label="Current value for ${escapeHtml(goal.title)}" class="goal-inline-current w-20 px-2 py-1 rounded-lg text-xs font-mono text-center bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    <button type="button" data-action="inc" class="goal-step-btn px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-700 hover:bg-zinc-100 dark:hover:bg-obsidian-800 transition">+1</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-base font-bold text-zinc-900 dark:text-white truncate">${escapeHtml(goal.title)}</h3>
+                  ${modeBadgeHTML}
+                </div>
+              </div>
+              <button type="button" class="delete-goal-btn p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 transition shrink-0" title="Delete Goal">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+              </button>
+            </div>
+            ${bodyHTML}
+          `;
+
+          const delBtn = card.querySelector('.delete-goal-btn');
+          if (delBtn) {
+            delBtn.addEventListener('click', () => deleteLongTermGoal(goal.id));
+          }
+
+          card.querySelectorAll('.goal-step-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const delta = btn.dataset.action === 'inc' ? 1 : -1;
+              updateGoalCurrentValue(goal.id, delta, false);
+            });
+          });
+
+          const inlineInput = card.querySelector('.goal-inline-current');
+          if (inlineInput) {
+            inlineInput.addEventListener('change', (e) => {
+              updateGoalCurrentValue(goal.id, e.target.value, true);
+            });
+          }
+
+          container.appendChild(card);
+        });
+      }
+
+      function renderAll() {
+        applyTheme();
+        renderHeaderDate();
+        renderActiveTab();
+        renderConfigInputs();
+        renderTimerCard();
+        renderScheduleTimeline();
+        renderGoalsTab();
+      }
+
+      // =========================================================================
+      // EVENT BINDINGS
+      // =========================================================================
+      function bindEvents() {
+        // Tab Switching
+        document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeTab = btn.dataset.tab === 'goals' ? 'goals' : 'daily';
+            saveState();
+            renderActiveTab();
+          });
+        });
+
+        // Theme Toggle
+        const themeBtn = document.getElementById('theme-toggle-btn');
+        if (themeBtn) {
+          themeBtn.addEventListener('click', () => {
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            saveState();
+            applyTheme();
+          });
+        }
+
+        // Export / Import / New Day Reset
+        const exportBtn = document.getElementById('export-btn');
+        if (exportBtn) exportBtn.addEventListener('click', exportBackupJSON);
+
+        const importBtn = document.getElementById('import-btn');
+        const importInput = document.getElementById('import-file-input');
+        if (importBtn && importInput) {
+          importBtn.addEventListener('click', () => importInput.click());
+          importInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+              importBackupJSON(e.target.files[0]);
+              e.target.value = '';
+            }
+          });
+        }
+
+        const resetDayBtn = document.getElementById('reset-day-btn');
+        if (resetDayBtn) {
+          resetDayBtn.addEventListener('click', () => {
+            openConfirmModal(
+              'Start a New Study Day?',
+              'This will reset your daily progress checkmarks and rebuild your schedule starting from now. Your long-term goals will remain untouched.',
+              () => {
+                state.startTime = getCurrentTimeHHMM();
+                generateSchedule(true);
+              }
+            );
+          });
+        }
+
+        // Confirm Modal Controls
+        const cancelConfirm = document.getElementById('confirm-cancel-btn');
+        const acceptConfirm = document.getElementById('confirm-accept-btn');
+        if (cancelConfirm) cancelConfirm.addEventListener('click', closeConfirmModal);
+        if (acceptConfirm) {
+          acceptConfirm.addEventListener('click', () => {
+            if (typeof pendingConfirmCallback === 'function') {
+              pendingConfirmCallback();
+            }
+            closeConfirmModal();
+          });
+        }
+
+        // Custom Interval Inputs (Safely clamped on blur/change so typing never freezes)
+        const syncCustomConfig = () => {
+          state.customConfig.focus = clampInt(document.getElementById('custom-focus').value, 1, 240, 45);
+          state.customConfig.shortBreak = clampInt(document.getElementById('custom-short').value, 0, 90, 10);
+          state.customConfig.longBreak = clampInt(document.getElementById('custom-long').value, 0, 120, 25);
+          state.customConfig.cyclesBeforeLong = clampInt(document.getElementById('custom-cycles').value, 1, 12, 3);
+          saveState();
+          renderConfigInputs();
+        };
+        ['custom-focus', 'custom-short', 'custom-long', 'custom-cycles'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener('change', syncCustomConfig);
+        });
+
+        // Target Hours & Minutes Inputs
+        const syncTargetMinutes = () => {
+          const h = clampInt(document.getElementById('target-hours').value, 0, 16, 0);
+          const m = clampInt(document.getElementById('target-minutes').value, 0, 59, 0);
+          const total = Math.max(5, h * 60 + m);
+          state.targetMinutes = total;
+          saveState();
+          renderConfigInputs();
+        };
+        const targetHoursEl = document.getElementById('target-hours');
+        const targetMinsEl = document.getElementById('target-minutes');
+        if (targetHoursEl) targetHoursEl.addEventListener('change', syncTargetMinutes);
+        if (targetMinsEl) targetMinsEl.addEventListener('change', syncTargetMinutes);
+
+        // Quick Duration Presets
+        document.querySelectorAll('.preset-duration-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const mins = clampInt(btn.dataset.presetMins, 5, 960, 180);
+            state.targetMinutes = mins;
+            saveState();
+            renderConfigInputs();
+          });
+        });
+
+        // Start Time & Counting Mode
+        const startTimeInput = document.getElementById('start-time-input');
+        if (startTimeInput) {
+          startTimeInput.addEventListener('change', (e) => {
+            if (e.target.value) {
+              state.startTime = e.target.value;
+              recalculateTimelineTimestamps();
+              saveState();
+              renderTimerCard();
+              renderScheduleTimeline();
+            }
+          });
+        }
+
+        const setNowBtn = document.getElementById('set-now-btn');
+        if (setNowBtn) {
+          setNowBtn.addEventListener('click', () => {
+            state.startTime = getCurrentTimeHHMM();
+            recalculateTimelineTimestamps();
+            saveState();
+            renderConfigInputs();
+            renderTimerCard();
+            renderScheduleTimeline();
+          });
+        }
+
+        const countingSelect = document.getElementById('counting-mode-select');
+        if (countingSelect) {
+          countingSelect.addEventListener('change', (e) => {
+            state.countingMode = e.target.value === 'wall' ? 'wall' : 'focus';
+            saveState();
+          });
+        }
+
+        // Generate Schedule Button
+        const genBtn = document.getElementById('generate-schedule-btn');
+        if (genBtn) {
+          genBtn.addEventListener('click', () => {
+            syncCustomConfig();
+            syncTargetMinutes();
+            generateSchedule(true);
+          });
+        }
+
+        // Timer Transport Controls
+        const startPauseBtn = document.getElementById('timer-start-pause-btn');
+        if (startPauseBtn) startPauseBtn.addEventListener('click', toggleStartPauseTimer);
+
+        const resetTimerBtn = document.getElementById('timer-reset-btn');
+        if (resetTimerBtn) resetTimerBtn.addEventListener('click', resetCurrentBlockTimer);
+
+        const completeNextBtn = document.getElementById('timer-complete-next-btn');
+        if (completeNextBtn) completeNextBtn.addEventListener('click', completeAndAdvanceBlock);
+
+        const autoAdvBtn = document.getElementById('auto-advance-toggle');
+        if (autoAdvBtn) {
+          autoAdvBtn.addEventListener('click', () => {
+            state.autoAdvance = !state.autoAdvance;
+            saveState();
+            renderTimerCard();
+          });
+        }
+
+        const soundBtn = document.getElementById('sound-toggle-btn');
+        if (soundBtn) {
+          soundBtn.addEventListener('click', () => {
+            state.soundEnabled = !state.soundEnabled;
+            saveState();
+            renderTimerCard();
+            if (state.soundEnabled) playCompletionChime();
+          });
+        }
+
+        const addExtraBtn = document.getElementById('add-extra-block-btn');
+        if (addExtraBtn) addExtraBtn.addEventListener('click', addExtraFocusBlock);
+
+        // Long-Term Goals Form & Live Preview
+        document.querySelectorAll('.goal-mode-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            setGoalFormMode(btn.dataset.goalMode);
+          });
+        });
+
+        ['goal-current-input', 'goal-target-num-input', 'goal-unit-input', 'goal-date-input'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.addEventListener('input', updateGoalLivePreview);
+            el.addEventListener('change', updateGoalLivePreview);
+          }
+        });
+
+        const goalForm = document.getElementById('goal-form');
+        if (goalForm) {
+          goalForm.addEventListener('submit', addLongTermGoal);
+        }
+
+        // PWA Install Prompt Handling (Android Chrome)
+        const installBtn = document.getElementById('install-pwa-btn');
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          if (installBtn) {
+            installBtn.classList.remove('hidden');
+            installBtn.classList.add('inline-flex');
+          }
+        });
+
+        if (installBtn) {
+          installBtn.addEventListener('click', async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const choiceResult = await deferredInstallPrompt.userChoice;
+            if (choiceResult && choiceResult.outcome === 'accepted') {
+              showToast('Installing Study Day Planner...', 'success');
+            }
+            deferredInstallPrompt = null;
+            installBtn.classList.add('hidden');
+            installBtn.classList.remove('inline-flex');
+          });
+        }
+
+        window.addEventListener('appinstalled', () => {
+          deferredInstallPrompt = null;
+          if (installBtn) {
+            installBtn.classList.add('hidden');
+            installBtn.classList.remove('inline-flex');
+          }
+          showToast('App installed on your device!', 'success');
+        });
+
+        // Re-acquire Screen Wake Lock when returning to the app while timer is running
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && state.isRunning) {
+            requestScreenWakeLock();
+          }
+        });
+      }
+
+      // =========================================================================
+      // INITIALIZATION
+      // =========================================================================
+      function init() {
+        setupPWAManifestAndServiceWorker();
+        const loaded = loadState();
+        if (!loaded || !Array.isArray(state.schedule) || state.schedule.length === 0) {
+          state.startTime = getCurrentTimeHHMM();
+          generateSchedule(false);
+        } else {
+          recalculateTimelineTimestamps();
+        }
+
+        const goalDateInput = document.getElementById('goal-date-input');
+        if (goalDateInput && !goalDateInput.value) {
+          goalDateInput.value = getDefaultFutureDateString(30);
+        }
+
+        setGoalFormMode('countdown');
+        bindEvents();
+        renderAll();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
