@@ -521,7 +521,7 @@
               <input type="text" id="goal-title-input" required placeholder="e.g., JLPT N3 Exam, Calculus Textbook, 1000 Flashcards" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200 dark:border-obsidian-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
 
-            <!-- Numeric Fields -->
+            <!-- Numeric Fields (Shown for Progress % & Paced modes) -->
             <div id="goal-numeric-fields" class="hidden space-y-4">
               <div class="grid grid-cols-2 gap-3">
                 <div>
@@ -537,21 +537,45 @@
                   <input type="number" id="goal-target-num-input" step="any" min="0.1" value="100" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200 dark:border-obsidian-700 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
               </div>
-
               <div>
                 <label for="goal-unit-input" class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
-                  Unit Label <span class="text-zinc-400 font-normal">(optional)</span>
+                  Unit Label (optional)
                 </label>
-                <input type="text" id="goal-unit-input" placeholder="e.g., pages, chapters, kanji, hours" class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200 dark:border-obsidian-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <input type="text" id="goal-unit-input" placeholder="e.g., pages, cards, chapters, hours" class="w-full px-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200 dark:border-obsidian-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               </div>
             </div>
 
-            <!-- Target Date Field -->
-            <div id="goal-date-field">
-              <label for="goal-date-input" class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
-                Target Date
-              </label>
-              <input type="date" id="goal-date-input" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200 dark:border-obsidian-700 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <!-- Start & Target Date Fields (Shown for Date Countdown & Paced modes) -->
+            <div id="goal-date-field" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="goal-start-date-input" class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  Start Date <span class="text-zinc-400 font-normal">(optional)</span>
+                </label>
+                <input type="date" id="goal-start-date-input" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200 dark:border-obsidian-700 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label for="goal-date-input" class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  Target Date
+                </label>
+                <input type="date" id="goal-date-input" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200 dark:border-obsidian-700 text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+
+            <!-- Optional Initial Checklist Items Builder -->
+            <div class="p-3.5 rounded-xl bg-zinc-50 dark:bg-obsidian-850 border border-zinc-200/80 dark:border-obsidian-700/80">
+              <div class="flex items-center justify-between mb-2">
+                <label for="goal-draft-check-input" class="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                  Initial Checklist Items <span class="text-zinc-400 font-normal">(optional)</span>
+                </label>
+                <span id="goal-draft-check-count" class="text-[11px] font-mono text-zinc-400">0 items</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <input type="text" id="goal-draft-check-input" placeholder="e.g., Complete Chapter 1–3..." class="flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button type="button" id="goal-draft-check-add-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-200 hover:bg-zinc-300 dark:bg-obsidian-800 dark:hover:bg-obsidian-700 text-zinc-800 dark:text-zinc-200 transition shrink-0">
+                  + Add
+                </button>
+              </div>
+              <div id="goal-draft-check-list" class="mt-2.5 space-y-1.5 hidden"></div>
             </div>
 
             <!-- Live Calculation Preview Box -->
@@ -650,67 +674,79 @@
       // CONSTANTS & STUDY METHOD PRESETS
       // =========================================================================
       const STORAGE_KEY = 'cadence_study_planner_v3';
-      const PWA_CACHE_NAME = 'study-planner-v3';
+      const PWA_CACHE_NAME = 'study-planner-v6';
       const RING_CIRCUMFERENCE = 2 * Math.PI * 80; // r = 80 -> 502.6548
 
-      const STUDY_METHODS = [
-        {
+      const STUDY_METHODS = {
+        pomodoro: {
           id: 'pomodoro',
           name: 'Classic Pomodoro',
-          badge: '25m / 5m',
-          description: '25m focus, 5m short break, 15m long break after 4 cycles.',
+          desc: '25m focus • 5m break • 15m after 4',
           focus: 25,
           shortBreak: 5,
           longBreak: 15,
           cyclesBeforeLong: 4
         },
-        {
+        extended: {
           id: 'extended',
           name: 'Extended Pomodoro',
-          badge: '50m / 10m',
-          description: '50m deep study, 10m break, 20m long break after 3 cycles.',
+          desc: '50m focus • 10m break • 20m after 3',
           focus: 50,
           shortBreak: 10,
           longBreak: 20,
           cyclesBeforeLong: 3
         },
-        {
-          id: '52-17',
+        desktime: {
+          id: 'desktime',
           name: '52 / 17 Rule',
-          badge: '52m / 17m',
-          description: '52m high-intensity focus followed by 17m complete rest.',
+          desc: '52m deep sprint • 17m recharge',
           focus: 52,
           shortBreak: 17,
-          longBreak: 25,
-          cyclesBeforeLong: 3
+          longBreak: 17,
+          cyclesBeforeLong: 4
         },
-        {
+        ultradian: {
           id: 'ultradian',
-          name: 'Ultradian Rhythm',
-          badge: '90m / 20m',
-          description: '90m peak cognitive sprint with 20m recovery break.',
+          name: 'Ultradian 90-Min',
+          desc: '90m deep work • 20m recovery',
           focus: 90,
           shortBreak: 20,
           longBreak: 30,
           cyclesBeforeLong: 2
         },
-        {
+        custom: {
           id: 'custom',
           name: 'Custom Intervals',
-          badge: 'Custom',
-          description: 'Configure your own focus, short break, and long break lengths.',
+          desc: 'Configure your own focus & breaks',
           focus: 45,
           shortBreak: 10,
           longBreak: 25,
           cyclesBeforeLong: 3
         }
-      ];
+      };
 
       // =========================================================================
-      // UTILITY & SAFE NUMERIC HELPERS
+      // APPLICATION STATE & RUNTIME VARIABLES
+      // =========================================================================
+      let memoryFallbackState = null;
+      let state = null;
+      let selectedGoalFormMode = 'countdown';
+      let draftGoalChecklist = [];
+
+      let timerInterval = null;
+      let isTimerRunning = false;
+      let remainingSeconds = 25 * 60;
+      let activeBlockTotalSeconds = 25 * 60;
+      let audioCtx = null;
+
+      let deferredInstallPrompt = null;
+      let wakeLockSentinel = null;
+
+      // =========================================================================
+      // UTILITY HELPERS
       // =========================================================================
       function uid() {
-        return 'id_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        return Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
       }
 
       function clampInt(val, min, max, fallback) {
@@ -719,26 +755,32 @@
         return Math.min(max, Math.max(min, parsed));
       }
 
-      function getCurrentTimeHHMM() {
-        const now = new Date();
-        const hh = String(now.getHours()).padStart(2, '0');
-        const mm = String(now.getMinutes()).padStart(2, '0');
-        return `${hh}:${mm}`;
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
 
-      function parseTimeToMinutes(hhmm) {
+      function getCurrentHHMM() {
+        const now = new Date();
+        return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function parseHHMMToMinutes(hhmm) {
         if (!hhmm || typeof hhmm !== 'string' || !hhmm.includes(':')) return 9 * 60;
-        const parts = hhmm.split(':');
-        const h = clampInt(parts[0], 0, 23, 9);
-        const m = clampInt(parts[1], 0, 59, 0);
+        const [h, m] = hhmm.split(':').map((n) => parseInt(n, 10));
+        if (!Number.isFinite(h) || !Number.isFinite(m)) return 9 * 60;
         return h * 60 + m;
       }
 
       function formatMinutesToHHMM(totalMinutes) {
-        const normalized = ((Math.round(totalMinutes) % 1440) + 1440) % 1440;
-        const hh = String(Math.floor(normalized / 60)).padStart(2, '0');
-        const mm = String(normalized % 60).padStart(2, '0');
-        return `${hh}:${mm}`;
+        const wrapped = ((totalMinutes % 1440) + 1440) % 1440;
+        const h = Math.floor(wrapped / 60);
+        const m = wrapped % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
       }
 
       function formatDurationHuman(totalMinutes) {
@@ -750,253 +792,106 @@
         return `${h}h ${m}m`;
       }
 
-      function formatTimerClock(seconds) {
-        const s = Math.max(0, Math.floor(seconds));
-        const mins = Math.floor(s / 60);
-        const secs = s % 60;
-        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      function formatSecondsMMSS(totalSec) {
+        const sec = Math.max(0, Math.floor(totalSec));
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
       }
 
-      function formatNumberClean(num) {
-        if (!Number.isFinite(num)) return '0';
-        const rounded = Math.round(num * 100) / 100;
-        return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2).replace(/\.?0+$/, '');
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const toast = document.createElement('div');
+        const colors = {
+          info: 'bg-zinc-900 dark:bg-obsidian-800 text-white border-zinc-700',
+          success: 'bg-emerald-600 text-white border-emerald-500',
+          error: 'bg-rose-600 text-white border-rose-500'
+        };
+
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all duration-200 ${colors[type] || colors.info}`;
+        toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(6px)';
+          setTimeout(() => toast.remove(), 220);
+        }, 3200);
       }
 
-      function getDaysUntilDate(targetDateStr) {
-        if (!targetDateStr || typeof targetDateStr !== 'string') return null;
-        const parts = targetDateStr.split('-').map(Number);
-        if (parts.length !== 3 || parts.some(isNaN)) return null;
-        const now = new Date();
-        const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const targetMidnight = new Date(parts[0], parts[1] - 1, parts[2]);
-        const diffMs = targetMidnight.getTime() - todayMidnight.getTime();
-        return Math.round(diffMs / 86400000);
-      }
+      function openConfirmModal(title, message, onConfirm) {
+        const modal = document.getElementById('confirm-modal');
+        const titleEl = document.getElementById('confirm-title');
+        const msgEl = document.getElementById('confirm-message');
+        const okBtn = document.getElementById('confirm-ok-btn');
+        const cancelBtn = document.getElementById('confirm-cancel-btn');
 
-      function getDefaultFutureDateString(daysAhead = 30) {
-        const d = new Date();
-        d.setDate(d.getDate() + daysAhead);
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const dd = String(d.getDate()).padStart(2, '0');
-        return `${yyyy}-${mm}-${dd}`;
-      }
-
-      // =========================================================================
-      // PWA MANIFEST, SERVICE WORKER (v3 WITH AUTO-REFRESH) & SCREEN WAKE LOCK
-      // =========================================================================
-      function setupPWAManifestAndServiceWorker() {
-        try {
-          const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-            <defs>
-              <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#6366f1"/>
-                <stop offset="100%" stop-color="#7c3aed"/>
-              </linearGradient>
-            </defs>
-            <rect width="512" height="512" rx="112" fill="url(#g)"/>
-            <circle cx="256" cy="256" r="154" fill="none" stroke="#ffffff" stroke-width="34"/>
-            <polyline points="256 164 256 256 320 308" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>`;
-          const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
-
-          const appleTouchLink = document.createElement('link');
-          appleTouchLink.rel = 'apple-touch-icon';
-          appleTouchLink.href = iconDataUrl;
-          document.head.appendChild(appleTouchLink);
-
-          const startUrl = window.location.protocol.startsWith('http')
-            ? window.location.href.split('#')[0]
-            : './';
-
-          const manifestObj = {
-            name: 'Cadence — Study Day Planner & Timer',
-            short_name: 'StudyPlanner',
-            description: 'Daily study schedule generator, focus timer, and long-term study goal tracker.',
-            start_url: startUrl,
-            display: 'standalone',
-            orientation: 'any',
-            background_color: '#09090b',
-            theme_color: '#09090b',
-            icons: [
-              { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-              { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
-            ]
-          };
-
-          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-          const manifestUrl = URL.createObjectURL(manifestBlob);
-          const manifestLink = document.createElement('link');
-          manifestLink.rel = 'manifest';
-          manifestLink.href = manifestUrl;
-          document.head.appendChild(manifestLink);
-
-          // Skip Service Worker registration when running inside an iframe or blob/srcdoc preview
-          const isTopWindow = window.self === window.top;
-          const isHttpOrigin = window.location.protocol === 'https:' || window.location.hostname === 'localhost';
-
-          if (isTopWindow && isHttpOrigin && 'serviceWorker' in navigator) {
-            const swCode = `
-              const CACHE_NAME = '${PWA_CACHE_NAME}';
-              self.addEventListener('install', (event) => {
-                self.skipWaiting();
-                event.waitUntil(
-                  caches.open(CACHE_NAME).then((cache) => cache.addAll(['./']).catch(() => {}))
-                );
-              });
-              self.addEventListener('activate', (event) => {
-                event.waitUntil(
-                  caches.keys().then((keys) =>
-                    Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-                  ).then(() => self.clients.claim())
-                );
-              });
-              self.addEventListener('fetch', (event) => {
-                if (event.request.method !== 'GET') return;
-                const url = new URL(event.request.url);
-                // Always bypass cache for Firebase & Google Auth network calls
-                if (
-                  url.hostname.includes('googleapis.com') ||
-                  url.hostname.includes('firebase') ||
-                  url.hostname.includes('gstatic.com') ||
-                  url.hostname.includes('google.com')
-                ) {
-                  return;
-                }
-                if (event.request.mode === 'navigate') {
-                  event.respondWith(
-                    fetch(event.request)
-                      .then((res) => {
-                        if (res && res.status === 200) {
-                          const copy = res.clone();
-                          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-                        }
-                        return res;
-                      })
-                      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./')))
-                  );
-                  return;
-                }
-                event.respondWith(
-                  caches.match(event.request).then((cached) => {
-                    const networkFetch = fetch(event.request)
-                      .then((res) => {
-                        if (res && res.status === 200) {
-                          const copy = res.clone();
-                          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-                        }
-                        return res;
-                      })
-                      .catch(() => cached);
-                    return cached || networkFetch;
-                  })
-                );
-              });
-            `;
-            const swBlob = new Blob([swCode], { type: 'application/javascript' });
-            const swUrl = URL.createObjectURL(swBlob);
-
-            // Auto-refresh once when a newer Service Worker activates
-            let refreshing = false;
-            navigator.serviceWorker.addEventListener('controllerchange', () => {
-              if (refreshing) return;
-              refreshing = true;
-              window.location.reload();
-            });
-
-            navigator.serviceWorker.register(swUrl).catch(() => {});
-          }
-        } catch (err) {
-          // Non-critical if hosted in restricted embed
-        }
-
-        window.addEventListener('beforeinstallprompt', (e) => {
-          e.preventDefault();
-          deferredInstallPrompt = e;
-          const installBtn = document.getElementById('install-pwa-btn');
-          if (installBtn) {
-            installBtn.classList.remove('hidden');
-            installBtn.classList.add('inline-flex');
-          }
-        });
-
-        window.addEventListener('appinstalled', () => {
-          deferredInstallPrompt = null;
-          const installBtn = document.getElementById('install-pwa-btn');
-          if (installBtn) {
-            installBtn.classList.add('hidden');
-            installBtn.classList.remove('inline-flex');
-          }
-          showToast('StudyPlanner installed to your home screen!', 'success');
-        });
-      }
-
-      async function promptPWAInstall() {
-        if (!deferredInstallPrompt) {
-          showToast('Use Chrome menu (⋮) → "Install app" or "Add to Home screen".', 'info');
+        if (!modal || !okBtn || !cancelBtn) {
+          onConfirm();
           return;
         }
-        try {
-          deferredInstallPrompt.prompt();
-          await deferredInstallPrompt.userChoice;
-          deferredInstallPrompt = null;
-          const installBtn = document.getElementById('install-pwa-btn');
-          if (installBtn) {
-            installBtn.classList.add('hidden');
-            installBtn.classList.remove('inline-flex');
-          }
-        } catch (err) {
-          // Ignore prompt dismissal
-        }
-      }
 
-      function updateWakeLockBadge(active) {
-        const badge = document.getElementById('wake-lock-badge');
-        if (!badge) return;
-        if (active) {
-          badge.classList.remove('hidden');
-          badge.classList.add('inline-flex');
-        } else {
-          badge.classList.add('hidden');
-          badge.classList.remove('inline-flex');
-        }
-      }
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
 
-      async function requestScreenWakeLock() {
-        if (!('wakeLock' in navigator) || state.timerState.status !== 'running') return;
-        try {
-          if (wakeLockSentinel) return;
-          wakeLockSentinel = await navigator.wakeLock.request('screen');
-          updateWakeLockBadge(true);
-          wakeLockSentinel.addEventListener('release', () => {
-            wakeLockSentinel = null;
-            updateWakeLockBadge(false);
-          });
-        } catch (err) {
-          updateWakeLockBadge(false);
-        }
-      }
+        const cleanup = () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+        };
 
-      async function releaseScreenWakeLock() {
-        try {
-          if (wakeLockSentinel) {
-            await wakeLockSentinel.release();
-            wakeLockSentinel = null;
-          }
-        } catch (err) {
-          wakeLockSentinel = null;
-        }
-        updateWakeLockBadge(false);
+        cancelBtn.onclick = cleanup;
+        okBtn.onclick = () => {
+          cleanup();
+          onConfirm();
+        };
       }
 
       // =========================================================================
-      // APPLICATION STATE & SAFE LOCAL + CLOUD SYNC STORAGE
+      // STORAGE, STATE NORMALIZATION & CLOUD PERSISTENCE
       // =========================================================================
-      function createDefaultState() {
+      function normalizeGoal(rawGoal) {
+        const checklist = Array.isArray(rawGoal.checklist)
+          ? rawGoal.checklist
+              .filter((item) => item && typeof item.text === 'string' && item.text.trim())
+              .map((item) => ({
+                id: item.id || uid(),
+                text: item.text.trim(),
+                done: Boolean(item.done)
+              }))
+          : [];
+
         return {
-          theme: 'dark',
+          ...rawGoal,
+          id: rawGoal.id || uid(),
+          mode: ['countdown', 'progress', 'paced'].includes(rawGoal.mode) ? rawGoal.mode : 'countdown',
+          title: typeof rawGoal.title === 'string' && rawGoal.title.trim() ? rawGoal.title.trim() : 'Untitled Goal',
+          startDate: rawGoal.mode === 'progress'
+            ? ''
+            : (typeof rawGoal.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawGoal.startDate.trim()) ? rawGoal.startDate.trim() : ''),
+          targetDate: rawGoal.targetDate || null,
+          current: rawGoal.mode === 'countdown' ? null : Math.max(0, Number(rawGoal.current) || 0),
+          target: rawGoal.mode === 'countdown' ? null : Math.max(0.0001, Number(rawGoal.target) || 1),
+          unit: rawGoal.mode === 'countdown' ? '' : (typeof rawGoal.unit === 'string' ? rawGoal.unit : ''),
+          checklist,
+          isChecklistOpen: Boolean(rawGoal.isChecklistOpen)
+        };
+      }
+
+      function normalizeGoalsArray(goalsInput) {
+        if (!Array.isArray(goalsInput)) return [];
+        return goalsInput.map(normalizeGoal);
+      }
+
+      function getDefaultState() {
+        return {
           activeTab: 'daily',
+          theme: 'dark',
           methodId: 'pomodoro',
           customConfig: {
             focus: 45,
@@ -1005,297 +900,98 @@
             cyclesBeforeLong: 3
           },
           targetMinutes: 180,
-          startTime: getCurrentTimeHHMM(),
+          startTime: getCurrentHHMM(),
           countingMode: 'focus',
-          soundEnabled: true,
           autoAdvance: false,
-          schedule: [],
-          activeBlockIndex: 0,
+          soundEnabled: true,
+          activeBlockId: null,
           timerState: {
-            status: 'idle', // 'idle' | 'running' | 'paused'
-            activeBlockId: null,
+            status: 'idle',
             remainingAtEvent: 25 * 60,
-            startedAtMs: null,
-            updatedAt: Date.now()
+            startedAtMs: null
           },
+          schedule: [],
           goals: []
         };
       }
 
-      let state = createDefaultState();
-      let storageAvailable = true;
-      let timerInterval = null;
-      let audioCtx = null;
-      let selectedGoalFormMode = 'countdown';
-      let deferredInstallPrompt = null;
-      let wakeLockSentinel = null;
-
-      function getLiveRemainingSeconds() {
-        const ts = state.timerState || {};
-        const fallbackDur = (state.schedule[state.activeBlockIndex]?.duration || 25) * 60;
-        const baseRemaining = Number.isFinite(ts.remainingAtEvent) ? ts.remainingAtEvent : fallbackDur;
-        if (ts.status === 'running' && Number.isFinite(ts.startedAtMs)) {
-          const elapsedSec = Math.max(0, Math.floor((Date.now() - ts.startedAtMs) / 1000));
-          return Math.max(0, baseRemaining - elapsedSec);
-        }
-        return Math.max(0, baseRemaining);
-      }
-
-      function updateStatusIndicators(statusLabel, dotColorClass = 'bg-emerald-500', tooltipText = '') {
-        const headerBadge = document.getElementById('save-indicator');
-        const signInBtn = document.getElementById('google-signin-btn');
-        const userPill = document.getElementById('cloud-user-pill');
-        const userNameEl = document.getElementById('cloud-user-name');
-        const syncStatusEl = document.getElementById('cloud-sync-status');
-        const syncDotEl = document.getElementById('cloud-sync-dot');
-
-        if (headerBadge && statusLabel) {
-          headerBadge.textContent = statusLabel;
-          if (tooltipText) headerBadge.title = tooltipText;
-        }
-
-        if (!signInBtn || !userPill) return;
-
-        if (currentUser) {
-          signInBtn.classList.add('hidden');
-          userPill.classList.remove('hidden');
-          userPill.classList.add('flex');
-          if (userNameEl) {
-            userNameEl.textContent = currentUser.displayName || currentUser.email || 'Google Account';
-          }
-          if (syncStatusEl && statusLabel) {
-            syncStatusEl.textContent = statusLabel;
-            if (tooltipText) syncStatusEl.title = tooltipText;
-          }
-          if (syncDotEl && dotColorClass) {
-            syncDotEl.className = `w-2 h-2 rounded-full shrink-0 ${dotColorClass}`;
-          }
-        } else {
-          // Always keep Sync Sign-In visible when signed out
-          signInBtn.classList.remove('hidden');
-          userPill.classList.add('hidden');
-          userPill.classList.remove('flex');
+      function loadState() {
+        const defaults = getDefaultState();
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaults;
+          const parsed = JSON.parse(raw);
+          const merged = {
+            ...defaults,
+            ...parsed,
+            customConfig: { ...defaults.customConfig, ...(parsed.customConfig || {}) },
+            timerState: { ...defaults.timerState, ...(parsed.timerState || {}) },
+            schedule: Array.isArray(parsed.schedule) ? parsed.schedule : [],
+            goals: normalizeGoalsArray(parsed.goals)
+          };
+          return merged;
+        } catch (err) {
+          return memoryFallbackState || defaults;
         }
       }
 
-      function buildSyncPayload() {
-        return {
-          methodId: state.methodId,
-          customConfig: state.customConfig,
-          targetMinutes: state.targetMinutes,
-          startTime: state.startTime,
-          countingMode: state.countingMode,
-          soundEnabled: state.soundEnabled,
-          autoAdvance: state.autoAdvance,
-          schedule: state.schedule,
-          activeBlockIndex: state.activeBlockIndex,
-          timerState: state.timerState,
-          goals: state.goals,
-          updatedAt: Date.now()
+      function updateSaveIndicator(text, tone = 'local') {
+        const el = document.getElementById('save-indicator');
+        if (!el) return;
+        el.textContent = text;
+        const styles = {
+          local: 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-300 border-zinc-500/20',
+          synced: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
+          syncing: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25',
+          error: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25'
         };
+        el.className = `inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${styles[tone] || styles.local}`;
       }
 
-      function saveLocalOnly() {
+      function saveState(pushToCloud = true) {
+        memoryFallbackState = state;
         try {
           window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          storageAvailable = true;
-          if (!currentUser) {
-            updateStatusIndicators('Offline / Local', 'bg-zinc-400', 'Saved locally in this browser');
-          }
         } catch (err) {
-          storageAvailable = false;
-          if (!currentUser) {
-            updateStatusIndicators('Session memory', 'bg-amber-400', 'Local storage unavailable in restricted frame');
+          // Ignore storage quota / sandbox restriction errors
+        }
+
+        if (pushToCloud && currentUser && db && !isApplyingRemoteUpdate) {
+          scheduleCloudPush();
+        } else if (!currentUser) {
+          updateSaveIndicator('Saved Locally', 'local');
+        }
+      }
+
+      function scheduleCloudPush() {
+        if (!currentUser || !db) return;
+        const statusEl = document.getElementById('cloud-sync-status');
+        if (statusEl) statusEl.textContent = 'Syncing...';
+        updateSaveIndicator('Syncing...', 'syncing');
+
+        if (cloudSyncDebounceTimer) clearTimeout(cloudSyncDebounceTimer);
+        cloudSyncDebounceTimer = setTimeout(async () => {
+          try {
+            lastCloudWriteMs = Date.now();
+            const userDocRef = doc(db, 'users', currentUser.uid, 'planner', 'state');
+            await setDoc(userDocRef, {
+              ...state,
+              updatedAtMs: lastCloudWriteMs
+            });
+            if (statusEl) statusEl.textContent = 'Synced';
+            updateSaveIndicator('Cloud Synced', 'synced');
+          } catch (err) {
+            if (statusEl) statusEl.textContent = 'Sync Error';
+            updateSaveIndicator('Sync Error', 'error');
+            showToast(`Cloud sync error: ${err.message}`, 'error');
           }
-        }
+        }, 350);
       }
 
-      function scheduleCloudPush(immediate = false) {
-        if (!firebaseReady || !db || !currentUser || isApplyingRemoteUpdate) return;
-        if (cloudSyncDebounceTimer) {
-          clearTimeout(cloudSyncDebounceTimer);
-          cloudSyncDebounceTimer = null;
-        }
-        if (immediate) {
-          pushStateToCloud();
-        } else {
-          cloudSyncDebounceTimer = setTimeout(() => {
-            pushStateToCloud();
-          }, 350);
-        }
-      }
-
-      async function pushStateToCloud() {
-        if (!firebaseReady || !db || !currentUser || isApplyingRemoteUpdate) return;
-        const userDocRef = doc(db, 'users', currentUser.uid, 'planner', 'state');
-        try {
-          updateStatusIndicators('Syncing...', 'bg-amber-400 animate-pulse', 'Pushing changes to Firestore');
-          lastCloudWriteMs = Date.now();
-          await setDoc(userDocRef, buildSyncPayload(), { merge: true });
-          updateStatusIndicators('Synced', 'bg-emerald-500', 'All devices up to date');
-          saveLocalOnly();
-        } catch (err) {
-          const msg = err && err.message ? err.message : 'Cloud write error';
-          updateStatusIndicators('Sync error', 'bg-rose-500', msg);
-        }
-      }
-
-      function saveState(syncToCloud = true, immediateCloud = false) {
-        saveLocalOnly();
-        if (syncToCloud && currentUser && !isApplyingRemoteUpdate) {
-          scheduleCloudPush(immediateCloud);
-        }
-      }
-
-      function applyRemoteState(remoteData) {
-        if (!remoteData || typeof remoteData !== 'object') return;
-        isApplyingRemoteUpdate = true;
-        try {
-          const defaults = createDefaultState();
-          state = {
-            ...state,
-            methodId: remoteData.methodId || state.methodId,
-            customConfig: {
-              ...defaults.customConfig,
-              ...(remoteData.customConfig || {})
-            },
-            targetMinutes: Number.isFinite(remoteData.targetMinutes) ? remoteData.targetMinutes : state.targetMinutes,
-            startTime: remoteData.startTime || state.startTime,
-            countingMode: remoteData.countingMode === 'wall' ? 'wall' : 'focus',
-            soundEnabled: typeof remoteData.soundEnabled === 'boolean' ? remoteData.soundEnabled : state.soundEnabled,
-            autoAdvance: typeof remoteData.autoAdvance === 'boolean' ? remoteData.autoAdvance : state.autoAdvance,
-            schedule: Array.isArray(remoteData.schedule) ? remoteData.schedule : state.schedule,
-            activeBlockIndex: Number.isFinite(remoteData.activeBlockIndex) ? remoteData.activeBlockIndex : 0,
-            timerState: remoteData.timerState && typeof remoteData.timerState === 'object'
-              ? { ...defaults.timerState, ...remoteData.timerState }
-              : state.timerState,
-            goals: Array.isArray(remoteData.goals) ? remoteData.goals : state.goals
-          };
-
-          if (state.activeBlockIndex >= state.schedule.length) {
-            state.activeBlockIndex = Math.max(0, state.schedule.length - 1);
-          }
-
-          recalculateTimelineTimestamps();
-          saveLocalOnly();
-          syncTickerLoopWithTimerState();
-          renderAll();
-        } finally {
-          isApplyingRemoteUpdate = false;
-        }
-      }
-
-      async function attachCloudSyncListener(user) {
-        if (unsubscribeCloudSnapshot) {
-          unsubscribeCloudSnapshot();
-          unsubscribeCloudSnapshot = null;
-        }
-        if (!user || !firebaseReady || !db) return;
-
-        const userDocRef = doc(db, 'users', user.uid, 'planner', 'state');
-        updateStatusIndicators('Syncing...', 'bg-amber-400 animate-pulse', 'Connecting to Firestore');
-
-        try {
-          const initialSnap = await getDoc(userDocRef);
-          if (!initialSnap.exists()) {
-            // First login migration: upload local state if cloud doc doesn't exist yet
-            await setDoc(userDocRef, buildSyncPayload());
-            updateStatusIndicators('Synced', 'bg-emerald-500', 'Initial local plan uploaded to cloud');
-          } else {
-            const cloudData = initialSnap.data();
-            const hasLocalProgress = state.goals.length > 0 || state.schedule.some((b) => b.completed);
-            const hasCloudProgress = (Array.isArray(cloudData.goals) && cloudData.goals.length > 0) ||
-              (Array.isArray(cloudData.schedule) && cloudData.schedule.some((b) => b.completed));
-
-            if (!hasCloudProgress && hasLocalProgress) {
-              await setDoc(userDocRef, buildSyncPayload());
-            } else {
-              applyRemoteState(cloudData);
-            }
-            updateStatusIndicators('Synced', 'bg-emerald-500', 'Real-time sync connected');
-          }
-        } catch (err) {
-          const msg = err && err.message ? err.message : 'Check Firestore Security Rules';
-          updateStatusIndicators('Sync error', 'bg-rose-500', msg);
-          showToast(`Firestore sync error: ${msg}`, 'error');
-        }
-
-        unsubscribeCloudSnapshot = onSnapshot(
-          userDocRef,
-          (snapshot) => {
-            if (!snapshot.exists()) return;
-            if (snapshot.metadata.hasPendingWrites) return;
-            const data = snapshot.data();
-            if (data && data.updatedAt && Math.abs(data.updatedAt - lastCloudWriteMs) < 400) {
-              updateStatusIndicators('Synced', 'bg-emerald-500', 'All devices up to date');
-              return;
-            }
-            applyRemoteState(data);
-            updateStatusIndicators('Synced', 'bg-emerald-500', 'Updated from cloud');
-          },
-          (err) => {
-            const msg = err && err.message ? err.message : 'Realtime listener disconnected';
-            updateStatusIndicators('Offline / Local', 'bg-amber-500', msg);
-          }
-        );
-      }
-
-      async function handleGoogleSignIn() {
-        if (!firebaseReady || !auth || !googleProvider) {
-          showToast(
-            firebaseInitError
-              ? `Cloud sync unavailable: ${firebaseInitError}`
-              : 'Cloud sync is offline or still initializing. Check your internet connection.',
-            'error'
-          );
-          return;
-        }
-
-        try {
-          updateStatusIndicators('Signing in...', 'bg-amber-400 animate-pulse', 'Opening Google Sign-In');
-          await signInWithPopup(auth, googleProvider);
-          showToast('Signed in! Real-time sync active.', 'success');
-        } catch (err) {
-          const code = err && err.code ? err.code : '';
-          if (
-            code === 'auth/popup-blocked' ||
-            code === 'auth/cancelled-popup-request' ||
-            code === 'auth/operation-not-supported-in-this-environment'
-          ) {
-            try {
-              await signInWithRedirect(auth, googleProvider);
-            } catch (redirectErr) {
-              const msg = redirectErr && redirectErr.message ? redirectErr.message : 'Redirect sign-in failed';
-              updateStatusIndicators('Auth error', 'bg-rose-500', msg);
-              showToast(`Sign-in error: ${msg}`, 'error');
-            }
-          } else {
-            const msg = err && err.message ? err.message : 'Check Firebase Authorized Domains';
-            updateStatusIndicators('Offline / Local', 'bg-rose-500', msg);
-            showToast(`Sign-in error: ${msg}`, 'error');
-          }
-        }
-      }
-
-      async function handleGoogleSignOut() {
-        try {
-          if (unsubscribeCloudSnapshot) {
-            unsubscribeCloudSnapshot();
-            unsubscribeCloudSnapshot = null;
-          }
-          if (auth) {
-            await signOut(auth);
-          }
-          currentUser = null;
-          updateStatusIndicators('Offline / Local', 'bg-zinc-400', 'Signed out of cloud sync');
-          saveLocalOnly();
-          showToast('Signed out of Cloud Sync.', 'info');
-        } catch (err) {
-          showToast('Could not sign out.', 'error');
-        }
-      }
-
-      function initFirebaseServices() {
+      // =========================================================================
+      // FIREBASE AUTH & FIRESTORE REAL-TIME SYNC
+      // =========================================================================
+      function initFirebaseSync() {
         try {
           firebaseApp = initializeApp(firebaseConfig);
           auth = getAuth(firebaseApp);
@@ -1304,146 +1000,164 @@
           firebaseReady = true;
 
           getRedirectResult(auth).catch((err) => {
-            if (err && err.message) {
-              updateStatusIndicators('Auth warning', 'bg-amber-500', err.message);
+            if (err && err.code !== 'auth/popup-closed-by-user') {
+              showToast(`Sign-in redirect note: ${err.message}`, 'error');
             }
           });
 
-          onAuthStateChanged(auth, (user) => {
-            currentUser = user || null;
-            if (currentUser) {
-              updateStatusIndicators('Syncing...', 'bg-amber-400 animate-pulse', 'Signed in as ' + (currentUser.email || 'user'));
-              attachCloudSyncListener(currentUser);
+          onAuthStateChanged(auth, async (user) => {
+            currentUser = user;
+            updateCloudAuthUI(user);
+
+            if (unsubscribeCloudSnapshot) {
+              unsubscribeCloudSnapshot();
+              unsubscribeCloudSnapshot = null;
+            }
+
+            if (user) {
+              await attachUserCloudListener(user);
             } else {
-              if (unsubscribeCloudSnapshot) {
-                unsubscribeCloudSnapshot();
-                unsubscribeCloudSnapshot = null;
-              }
-              updateStatusIndicators('Offline / Local', 'bg-zinc-400', 'Local storage mode');
+              updateSaveIndicator('Offline / Local', 'local');
             }
           });
         } catch (err) {
           firebaseReady = false;
-          firebaseInitError = err && err.message ? err.message : 'Firebase SDK failed to load';
-          updateStatusIndicators('Offline / Local', 'bg-rose-500', firebaseInitError);
+          firebaseInitError = err && err.message ? err.message : 'Firebase init failed';
+          updateSaveIndicator('Local Mode', 'local');
         }
       }
 
-      function loadState() {
+      function updateCloudAuthUI(user) {
+        const signInBtn = document.getElementById('google-signin-btn');
+        const userPill = document.getElementById('cloud-user-pill');
+        const userNameEl = document.getElementById('cloud-user-name');
+
+        if (user) {
+          if (signInBtn) signInBtn.classList.add('hidden');
+          if (userPill) {
+            userPill.classList.remove('hidden');
+            userPill.classList.add('flex');
+          }
+          if (userNameEl) {
+            userNameEl.textContent = user.displayName || user.email || 'Signed In';
+          }
+        } else {
+          if (signInBtn) signInBtn.classList.remove('hidden');
+          if (userPill) {
+            userPill.classList.add('hidden');
+            userPill.classList.remove('flex');
+          }
+        }
+      }
+
+      async function handleGoogleSignIn() {
+        if (!firebaseReady || !auth || !googleProvider) {
+          showToast(firebaseInitError || 'Firebase SDK unavailable in this environment.', 'error');
+          return;
+        }
         try {
-          const raw = window.localStorage.getItem(STORAGE_KEY);
-          if (!raw) return false;
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') {
-            const defaults = createDefaultState();
-            state = {
-              ...defaults,
-              ...parsed,
-              customConfig: {
-                ...defaults.customConfig,
-                ...(parsed.customConfig || {})
-              },
-              timerState: {
-                ...defaults.timerState,
-                ...(parsed.timerState || {})
-              }
-            };
-            if (!Array.isArray(state.schedule)) state.schedule = [];
-            if (!Array.isArray(state.goals)) state.goals = [];
-            if (state.activeTab !== 'daily' && state.activeTab !== 'goals') {
-              state.activeTab = 'daily';
+          await signInWithPopup(auth, googleProvider);
+          showToast('Signed in! Real-time sync active.', 'success');
+        } catch (err) {
+          if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+            try {
+              await signInWithRedirect(auth, googleProvider);
+            } catch (redirErr) {
+              showToast(`Sign-in failed: ${redirErr.message}`, 'error');
             }
-            return true;
+          } else if (err && err.code !== 'auth/popup-closed-by-user') {
+            showToast(`Sign-in failed: ${err.message}`, 'error');
           }
-        } catch (err) {
-          storageAvailable = false;
         }
-        return false;
       }
 
-      // =========================================================================
-      // NON-BLOCKING NOTIFICATIONS & CONFIRM MODAL
-      // =========================================================================
-      function showToast(message, type = 'info') {
-        const container = document.getElementById('toast-container');
-        if (!container) return;
-        const toast = document.createElement('div');
-        const palette = {
-          success: 'bg-emerald-600 text-white border-emerald-500',
-          error: 'bg-rose-600 text-white border-rose-500',
-          info: 'bg-zinc-900 dark:bg-obsidian-800 text-white border-zinc-700'
-        };
-        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-xl transition-all duration-200 ${palette[type] || palette.info}`;
-        toast.textContent = message;
-        container.appendChild(toast);
-        setTimeout(() => {
-          toast.style.opacity = '0';
-          setTimeout(() => {
-            if (toast.parentNode) toast.parentNode.removeChild(toast);
-          }, 220);
-        }, 3000);
-      }
-
-      let pendingConfirmCallback = null;
-
-      function openConfirmModal(title, message, onConfirm) {
-        const modal = document.getElementById('confirm-modal');
-        if (!modal) return;
-        document.getElementById('confirm-title').textContent = title;
-        document.getElementById('confirm-message').textContent = message;
-        pendingConfirmCallback = onConfirm;
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
-
-      function closeConfirmModal() {
-        const modal = document.getElementById('confirm-modal');
-        if (!modal) return;
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        pendingConfirmCallback = null;
-      }
-
-      // =========================================================================
-      // WEB AUDIO COMPLETION CHIME (Zero External URLs)
-      // =========================================================================
-      function playCompletionChime() {
-        if (!state.soundEnabled) return;
+      async function handleGoogleSignOut() {
+        if (!auth) return;
         try {
-          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-          if (!AudioContextClass) return;
-          if (!audioCtx) {
-            audioCtx = new AudioContextClass();
-          }
-          if (audioCtx.state === 'suspended') {
-            audioCtx.resume();
-          }
-          const now = audioCtx.currentTime;
-          const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
-          notes.forEach((freq, idx) => {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, now + idx * 0.12);
-            gain.gain.setValueAtTime(0.001, now + idx * 0.12);
-            gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.12 + 0.03);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.12 + 0.55);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(now + idx * 0.12);
-            osc.stop(now + idx * 0.12 + 0.6);
-          });
+          await signOut(auth);
+          showToast('Signed out of cloud sync.', 'info');
         } catch (err) {
-          // Ignore audio restrictions
+          showToast(`Sign-out error: ${err.message}`, 'error');
+        }
+      }
+
+      async function attachUserCloudListener(user) {
+        const userDocRef = doc(db, 'users', user.uid, 'planner', 'state');
+        const statusEl = document.getElementById('cloud-sync-status');
+
+        try {
+          if (statusEl) statusEl.textContent = 'Connecting...';
+          updateSaveIndicator('Connecting...', 'syncing');
+
+          const initialSnap = await getDoc(userDocRef);
+          if (!initialSnap.exists()) {
+            // Upload existing local state on very first login
+            await setDoc(userDocRef, {
+              ...state,
+              updatedAtMs: Date.now()
+            });
+          }
+
+          unsubscribeCloudSnapshot = onSnapshot(
+            userDocRef,
+            (snap) => {
+              if (!snap.exists()) return;
+              const remoteData = snap.data();
+
+              // Skip echoing our own just-written snapshot within 800ms
+              if (remoteData.updatedAtMs && Math.abs(remoteData.updatedAtMs - lastCloudWriteMs) < 800 && snap.metadata.hasPendingWrites) {
+                return;
+              }
+
+              isApplyingRemoteUpdate = true;
+              try {
+                // Preserve local open/closed checklist drawer states while syncing items
+                const localOpenMap = new Map(
+                  (state.goals || []).map((g) => [g.id, Boolean(g.isChecklistOpen)])
+                );
+                const mergedGoals = normalizeGoalsArray(remoteData.goals).map((g) => ({
+                  ...g,
+                  isChecklistOpen: localOpenMap.has(g.id) ? localOpenMap.get(g.id) : g.isChecklistOpen
+                }));
+
+                const defaults = getDefaultState();
+                state = {
+                  ...defaults,
+                  ...state,
+                  ...remoteData,
+                  customConfig: { ...defaults.customConfig, ...(remoteData.customConfig || {}) },
+                  timerState: { ...defaults.timerState, ...(remoteData.timerState || {}) },
+                  schedule: Array.isArray(remoteData.schedule) ? remoteData.schedule : [],
+                  goals: mergedGoals
+                };
+
+                saveState(false);
+                syncUIFromState();
+                applyTimerStateFromSync();
+                if (statusEl) statusEl.textContent = 'Synced';
+                updateSaveIndicator('Cloud Synced', 'synced');
+              } finally {
+                isApplyingRemoteUpdate = false;
+              }
+            },
+            (err) => {
+              if (statusEl) statusEl.textContent = 'Rules/Net Error';
+              updateSaveIndicator('Sync Error', 'error');
+              showToast(`Firestore listener error: ${err.message}`, 'error');
+            }
+          );
+        } catch (err) {
+          if (statusEl) statusEl.textContent = 'Offline';
+          updateSaveIndicator('Sync Error', 'error');
+          showToast(`Could not connect to Firestore: ${err.message}`, 'error');
         }
       }
 
       // =========================================================================
-      // STUDY METHOD & SAFE SCHEDULE GENERATION (INFINITE-LOOP PROOF)
+      // STUDY METHOD & SCHEDULE GENERATOR
       // =========================================================================
       function getActiveMethodConfig() {
-        const preset = STUDY_METHODS.find((m) => m.id === state.methodId) || STUDY_METHODS[0];
-        if (preset.id === 'custom') {
+        if (state.methodId === 'custom') {
           return {
             id: 'custom',
             name: 'Custom Intervals',
@@ -1453,704 +1167,432 @@
             cyclesBeforeLong: clampInt(state.customConfig.cyclesBeforeLong, 1, 12, 3)
           };
         }
-        return preset;
+        return STUDY_METHODS[state.methodId] || STUDY_METHODS.pomodoro;
       }
 
-      function recalculateTimelineTimestamps() {
-        let cursor = parseTimeToMinutes(state.startTime);
-        state.schedule.forEach((block) => {
-          const dur = clampInt(block.duration, 1, 360, 25);
-          block.duration = dur;
-          block.startMin = cursor;
-          block.endMin = cursor + dur;
-          cursor += dur;
-        });
-      }
-
-      function generateSchedule(notify = true) {
-        stopTickerInterval();
+      function generateSchedule(preserveCompleted = false) {
         const cfg = getActiveMethodConfig();
-        const focusLen = clampInt(cfg.focus, 1, 240, 25);
-        const shortBreakLen = clampInt(cfg.shortBreak, 0, 90, 5);
-        const longBreakLen = clampInt(cfg.longBreak, 0, 120, 15);
-        const cyclesBeforeLong = clampInt(cfg.cyclesBeforeLong, 1, 12, 4);
         const targetMins = clampInt(state.targetMinutes, 5, 960, 180);
+        const mode = state.countingMode === 'wall' ? 'wall' : 'focus';
+
+        const existingCompletedMap = new Map();
+        const existingTitleMap = new Map();
+        if (preserveCompleted && Array.isArray(state.schedule)) {
+          let fIdx = 0;
+          state.schedule.forEach((b) => {
+            if (b.type === 'focus') {
+              fIdx += 1;
+              existingCompletedMap.set(fIdx, Boolean(b.completed));
+              existingTitleMap.set(fIdx, b.title);
+            }
+          });
+        }
 
         const blocks = [];
-        let accumulated = 0;
-        let focusCount = 0;
+        let accumulatedFocus = 0;
+        let accumulatedTotal = 0;
+        let focusCycleCount = 0;
         const MAX_ITERATIONS = 150;
+        let safetyCounter = 0;
 
-        for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
-          if (accumulated >= targetMins) break;
+        while (safetyCounter < MAX_ITERATIONS) {
+          safetyCounter += 1;
 
-          const remaining = targetMins - accumulated;
-          if (state.countingMode === 'wall' && remaining < 5 && focusCount > 0) {
-            break;
+          if (mode === 'focus') {
+            if (accumulatedFocus >= targetMins) break;
+          } else {
+            if (accumulatedTotal >= targetMins) break;
           }
 
-          const currentFocusDur = state.countingMode === 'wall'
-            ? Math.min(focusLen, remaining)
-            : focusLen;
+          const remainingTarget = mode === 'focus'
+            ? targetMins - accumulatedFocus
+            : targetMins - accumulatedTotal;
 
-          if (currentFocusDur <= 0) break;
+          if (remainingTarget <= 0) break;
 
-          focusCount += 1;
+          const focusDur = Math.min(cfg.focus, remainingTarget);
+          if (focusDur <= 0) break;
+
+          focusCycleCount += 1;
           blocks.push({
             id: uid(),
             type: 'focus',
-            title: `Focus Block ${focusCount}`,
-            duration: currentFocusDur,
-            completed: false
+            title: existingTitleMap.get(focusCycleCount) || `Focus Block ${focusCycleCount}`,
+            duration: focusDur,
+            completed: existingCompletedMap.get(focusCycleCount) || false
           });
-          accumulated += currentFocusDur;
 
-          if (accumulated >= targetMins) break;
+          accumulatedFocus += focusDur;
+          accumulatedTotal += focusDur;
 
-          const isLongBreak = focusCount % cyclesBeforeLong === 0;
-          const rawBreakDur = isLongBreak ? longBreakLen : shortBreakLen;
+          // Check if more study time remains before adding a trailing break
+          const stillNeedsMore = mode === 'focus'
+            ? accumulatedFocus < targetMins
+            : accumulatedTotal < targetMins;
+
+          if (!stillNeedsMore) break;
+
+          const isLongBreak = focusCycleCount % cfg.cyclesBeforeLong === 0;
+          const rawBreakDur = isLongBreak ? cfg.longBreak : cfg.shortBreak;
 
           if (rawBreakDur > 0) {
-            if (state.countingMode === 'wall') {
-              const remAfterFocus = targetMins - accumulated;
-              if (remAfterFocus <= 5) break;
-              const actualBreak = Math.min(rawBreakDur, remAfterFocus);
-              if (actualBreak > 0) {
-                blocks.push({
-                  id: uid(),
-                  type: isLongBreak ? 'long-break' : 'short-break',
-                  title: isLongBreak ? 'Long Break' : 'Short Break',
-                  duration: actualBreak,
-                  completed: false
-                });
-                accumulated += actualBreak;
-              }
-            } else {
+            const breakDur = mode === 'wall'
+              ? Math.min(rawBreakDur, Math.max(0, targetMins - accumulatedTotal))
+              : rawBreakDur;
+
+            if (breakDur > 0) {
               blocks.push({
                 id: uid(),
                 type: isLongBreak ? 'long-break' : 'short-break',
                 title: isLongBreak ? 'Long Break' : 'Short Break',
-                duration: rawBreakDur,
+                duration: breakDur,
                 completed: false
               });
+              accumulatedTotal += breakDur;
             }
           }
         }
 
-        if (blocks.length === 0) {
-          blocks.push({
-            id: uid(),
-            type: 'focus',
-            title: 'Focus Block 1',
-            duration: focusLen,
-            completed: false
-          });
-        }
-
         state.schedule = blocks;
-        state.activeBlockIndex = 0;
+        recalculateScheduleTimestamps();
+
+        const firstIncomplete = state.schedule.find((b) => !b.completed) || state.schedule[0] || null;
+        state.activeBlockId = firstIncomplete ? firstIncomplete.id : null;
+
+        stopTimerInterval();
+        const initialSec = firstIncomplete ? firstIncomplete.duration * 60 : cfg.focus * 60;
+        remainingSeconds = initialSec;
+        activeBlockTotalSeconds = initialSec;
         state.timerState = {
           status: 'idle',
-          activeBlockId: blocks[0].id,
-          remainingAtEvent: blocks[0].duration * 60,
-          startedAtMs: null,
-          updatedAt: Date.now()
+          remainingAtEvent: initialSec,
+          startedAtMs: null
         };
-        releaseScreenWakeLock();
-        recalculateTimelineTimestamps();
-        saveState(notify, true);
-        renderAll();
 
-        if (notify) {
-          showToast(`Generated ${focusCount} focus block${focusCount === 1 ? '' : 's'}.`, 'success');
-        }
+        saveState(true);
+        renderScheduleTimeline();
+        renderTimerDisplay();
+      }
+
+      function recalculateScheduleTimestamps() {
+        let cursorMins = parseHHMMToMinutes(state.startTime);
+        state.schedule.forEach((block) => {
+          const dur = clampInt(block.duration, 1, 300, 25);
+          block.duration = dur;
+          block.startStr = formatMinutesToHHMM(cursorMins);
+          cursorMins += dur;
+          block.endStr = formatMinutesToHHMM(cursorMins);
+        });
       }
 
       // =========================================================================
-      // SMART TIMESTAMP TIMER ENGINE (SYNC-FRIENDLY)
+      // TIMER ENGINE & TIMESTAMP SYNCHRONIZATION
       // =========================================================================
-      function stopTickerInterval() {
+      function getActiveBlock() {
+        if (!Array.isArray(state.schedule) || state.schedule.length === 0) return null;
+        let found = state.schedule.find((b) => b.id === state.activeBlockId);
+        if (!found) {
+          found = state.schedule.find((b) => !b.completed) || state.schedule[0];
+          state.activeBlockId = found ? found.id : null;
+        }
+        return found;
+      }
+
+      function stopTimerInterval() {
         if (timerInterval) {
           clearInterval(timerInterval);
           timerInterval = null;
         }
+        isTimerRunning = false;
+        releaseWakeLock();
       }
 
-      function syncTickerLoopWithTimerState() {
-        stopTickerInterval();
-        if (state.timerState.status === 'running') {
-          requestScreenWakeLock();
-          if (getLiveRemainingSeconds() === 0) {
-            handleBlockFinished();
-            return;
+      function applyTimerStateFromSync() {
+        const block = getActiveBlock();
+        const totalSec = block ? block.duration * 60 : getActiveMethodConfig().focus * 60;
+        activeBlockTotalSeconds = totalSec;
+
+        const ts = state.timerState || { status: 'idle', remainingAtEvent: totalSec, startedAtMs: null };
+
+        if (ts.status === 'running' && ts.startedAtMs) {
+          const elapsedSec = Math.floor((Date.now() - ts.startedAtMs) / 1000);
+          const computedRem = Math.max(0, (ts.remainingAtEvent || totalSec) - elapsedSec);
+          remainingSeconds = computedRem;
+
+          if (computedRem <= 0) {
+            stopTimerInterval();
+            remainingSeconds = 0;
+            state.timerState = { status: 'idle', remainingAtEvent: totalSec, startedAtMs: null };
+          } else if (!isTimerRunning) {
+            startTimerLoopOnly();
           }
-          timerInterval = setInterval(() => {
-            if (state.timerState.status !== 'running') {
-              stopTickerInterval();
-              return;
-            }
-            const rem = getLiveRemainingSeconds();
-            if (rem <= 0) {
-              handleBlockFinished();
-            } else {
-              renderTimerCard();
-            }
-          }, 250);
         } else {
-          releaseScreenWakeLock();
+          stopTimerInterval();
+          remainingSeconds = Number.isFinite(ts.remainingAtEvent) ? Math.min(totalSec, Math.max(0, ts.remainingAtEvent)) : totalSec;
         }
+
+        renderTimerDisplay();
+        renderScheduleTimeline();
       }
 
-      function startTimer() {
-        if (state.timerState.status === 'running') return;
-        if (!state.schedule.length) {
-          generateSchedule(false);
-        }
-        const activeBlock = state.schedule[state.activeBlockIndex];
-        if (!activeBlock) return;
+      function startTimerLoopOnly() {
+        if (timerInterval) clearInterval(timerInterval);
+        isTimerRunning = true;
+        requestWakeLock();
 
-        let currentRem = getLiveRemainingSeconds();
-        if (currentRem <= 0) {
-          currentRem = activeBlock.duration * 60;
-        }
+        timerInterval = setInterval(() => {
+          const ts = state.timerState;
+          if (ts && ts.status === 'running' && ts.startedAtMs) {
+            const elapsed = Math.floor((Date.now() - ts.startedAtMs) / 1000);
+            remainingSeconds = Math.max(0, (ts.remainingAtEvent || activeBlockTotalSeconds) - elapsed);
+          } else {
+            remainingSeconds = Math.max(0, remainingSeconds - 1);
+          }
 
-        state.timerState = {
-          status: 'running',
-          activeBlockId: activeBlock.id,
-          remainingAtEvent: currentRem,
-          startedAtMs: Date.now(),
-          updatedAt: Date.now()
-        };
+          renderTimerDisplay();
 
-        syncTickerLoopWithTimerState();
-        saveState(true, true);
-        renderTimerCard();
-      }
-
-      function pauseTimer() {
-        if (state.timerState.status !== 'running') return;
-        const currentRem = getLiveRemainingSeconds();
-        const activeBlock = state.schedule[state.activeBlockIndex];
-
-        state.timerState = {
-          status: 'paused',
-          activeBlockId: activeBlock ? activeBlock.id : null,
-          remainingAtEvent: currentRem,
-          startedAtMs: null,
-          updatedAt: Date.now()
-        };
-
-        syncTickerLoopWithTimerState();
-        saveState(true, true);
-        renderTimerCard();
+          if (remainingSeconds <= 0) {
+            handleTimerBlockFinished();
+          }
+        }, 500);
       }
 
       function toggleStartPauseTimer() {
-        if (state.timerState.status === 'running') {
-          pauseTimer();
+        const block = getActiveBlock();
+        if (!block) {
+          showToast('Generate a study schedule first.', 'info');
+          return;
+        }
+
+        if (isTimerRunning) {
+          // Pause
+          stopTimerInterval();
+          state.timerState = {
+            status: 'paused',
+            remainingAtEvent: remainingSeconds,
+            startedAtMs: null
+          };
+          saveState(true);
+          renderTimerDisplay();
         } else {
-          startTimer();
+          // Start / Resume
+          if (remainingSeconds <= 0) {
+            remainingSeconds = block.duration * 60;
+          }
+          activeBlockTotalSeconds = block.duration * 60;
+          state.timerState = {
+            status: 'running',
+            remainingAtEvent: remainingSeconds,
+            startedAtMs: Date.now()
+          };
+          startTimerLoopOnly();
+          saveState(true);
+          renderTimerDisplay();
         }
       }
 
       function resetCurrentBlockTimer() {
-        stopTickerInterval();
-        releaseScreenWakeLock();
-        const activeBlock = state.schedule[state.activeBlockIndex];
+        const block = getActiveBlock();
+        const totalSec = block ? block.duration * 60 : getActiveMethodConfig().focus * 60;
+        stopTimerInterval();
+        remainingSeconds = totalSec;
+        activeBlockTotalSeconds = totalSec;
         state.timerState = {
           status: 'idle',
-          activeBlockId: activeBlock ? activeBlock.id : null,
-          remainingAtEvent: activeBlock ? activeBlock.duration * 60 : 25 * 60,
-          startedAtMs: null,
-          updatedAt: Date.now()
+          remainingAtEvent: totalSec,
+          startedAtMs: null
         };
-        saveState(true, true);
-        renderTimerCard();
+        saveState(true);
+        renderTimerDisplay();
       }
 
-      function handleBlockFinished() {
-        stopTickerInterval();
-        releaseScreenWakeLock();
+      function handleTimerBlockFinished() {
+        stopTimerInterval();
         playCompletionChime();
-        const activeBlock = state.schedule[state.activeBlockIndex];
-        if (activeBlock) {
-          activeBlock.completed = true;
+
+        const block = getActiveBlock();
+        if (block) {
+          block.completed = true;
+          showToast(`Finished: ${block.title}`, 'success');
         }
 
-        if (state.activeBlockIndex < state.schedule.length - 1) {
-          state.activeBlockIndex += 1;
-          const nextBlock = state.schedule[state.activeBlockIndex];
-          const shouldAutoStart = Boolean(state.autoAdvance);
-          state.timerState = {
-            status: shouldAutoStart ? 'running' : 'idle',
-            activeBlockId: nextBlock.id,
-            remainingAtEvent: nextBlock.duration * 60,
-            startedAtMs: shouldAutoStart ? Date.now() : null,
-            updatedAt: Date.now()
-          };
-          syncTickerLoopWithTimerState();
-          saveState(true, true);
-          renderTimerCard();
-          renderScheduleTimeline();
-          showToast(`Completed! Up next: ${nextBlock.title}`, 'success');
+        advanceToNextBlock(state.autoAdvance);
+      }
+
+      function completeAndAdvanceManual() {
+        stopTimerInterval();
+        const block = getActiveBlock();
+        if (block) {
+          block.completed = true;
+        }
+        advanceToNextBlock(false);
+      }
+
+      function advanceToNextBlock(autoStartNext) {
+        const idx = state.schedule.findIndex((b) => b.id === state.activeBlockId);
+        let nextBlock = null;
+        if (idx >= 0 && idx + 1 < state.schedule.length) {
+          nextBlock = state.schedule[idx + 1];
         } else {
+          nextBlock = state.schedule.find((b) => !b.completed) || null;
+        }
+
+        if (nextBlock) {
+          state.activeBlockId = nextBlock.id;
+          const nextSec = nextBlock.duration * 60;
+          remainingSeconds = nextSec;
+          activeBlockTotalSeconds = nextSec;
+
+          if (autoStartNext) {
+            state.timerState = {
+              status: 'running',
+              remainingAtEvent: nextSec,
+              startedAtMs: Date.now()
+            };
+            startTimerLoopOnly();
+          } else {
+            state.timerState = {
+              status: 'idle',
+              remainingAtEvent: nextSec,
+              startedAtMs: null
+            };
+          }
+        } else {
+          // All blocks finished
+          const fallbackSec = getActiveMethodConfig().focus * 60;
+          remainingSeconds = 0;
           state.timerState = {
             status: 'idle',
-            activeBlockId: activeBlock ? activeBlock.id : null,
-            remainingAtEvent: 0,
-            startedAtMs: null,
-            updatedAt: Date.now()
+            remainingAtEvent: fallbackSec,
+            startedAtMs: null
           };
-          saveState(true, true);
-          renderTimerCard();
-          renderScheduleTimeline();
           showToast('All scheduled study blocks completed!', 'success');
         }
+
+        saveState(true);
+        renderScheduleTimeline();
+        renderTimerDisplay();
       }
 
-      function completeAndAdvanceBlock() {
-        const wasRunning = state.timerState.status === 'running';
-        stopTickerInterval();
-        const activeBlock = state.schedule[state.activeBlockIndex];
-        if (activeBlock) {
-          activeBlock.completed = true;
-        }
-
-        if (state.activeBlockIndex < state.schedule.length - 1) {
-          state.activeBlockIndex += 1;
-          const nextBlock = state.schedule[state.activeBlockIndex];
-          const autoStart = wasRunning && state.autoAdvance;
-          state.timerState = {
-            status: autoStart ? 'running' : 'idle',
-            activeBlockId: nextBlock.id,
-            remainingAtEvent: nextBlock.duration * 60,
-            startedAtMs: autoStart ? Date.now() : null,
-            updatedAt: Date.now()
-          };
-          syncTickerLoopWithTimerState();
-          saveState(true, true);
-          renderTimerCard();
-          renderScheduleTimeline();
-        } else {
-          releaseScreenWakeLock();
-          state.timerState = {
-            status: 'idle',
-            activeBlockId: activeBlock ? activeBlock.id : null,
-            remainingAtEvent: 0,
-            startedAtMs: null,
-            updatedAt: Date.now()
-          };
-          saveState(true, true);
-          renderTimerCard();
-          renderScheduleTimeline();
-          showToast('Final block marked complete!', 'success');
-        }
-      }
-
-      function selectScheduleBlock(index) {
-        if (index < 0 || index >= state.schedule.length) return;
-        stopTickerInterval();
-        releaseScreenWakeLock();
-        state.activeBlockIndex = index;
-        const block = state.schedule[index];
+      function selectBlockById(blockId) {
+        const target = state.schedule.find((b) => b.id === blockId);
+        if (!target) return;
+        stopTimerInterval();
+        state.activeBlockId = target.id;
+        const sec = target.duration * 60;
+        remainingSeconds = sec;
+        activeBlockTotalSeconds = sec;
         state.timerState = {
           status: 'idle',
-          activeBlockId: block.id,
-          remainingAtEvent: block.duration * 60,
-          startedAtMs: null,
-          updatedAt: Date.now()
+          remainingAtEvent: sec,
+          startedAtMs: null
         };
-        saveState(true, true);
-        renderTimerCard();
-        renderScheduleTimeline();
-      }
-
-      function toggleBlockCompleted(index) {
-        const block = state.schedule[index];
-        if (!block) return;
-        block.completed = !block.completed;
         saveState(true);
-        renderTimerCard();
         renderScheduleTimeline();
-      }
-
-      function moveScheduleBlock(index, direction) {
-        const targetIdx = index + direction;
-        if (targetIdx < 0 || targetIdx >= state.schedule.length) return;
-        const activeId = state.schedule[state.activeBlockIndex]?.id;
-        const temp = state.schedule[index];
-        state.schedule[index] = state.schedule[targetIdx];
-        state.schedule[targetIdx] = temp;
-
-        const newActiveIdx = state.schedule.findIndex((b) => b.id === activeId);
-        if (newActiveIdx !== -1) state.activeBlockIndex = newActiveIdx;
-
-        recalculateTimelineTimestamps();
-        saveState(true);
-        renderTimerCard();
-        renderScheduleTimeline();
-      }
-
-      function deleteScheduleBlock(index) {
-        if (state.schedule.length <= 1) {
-          showToast('At least one block must remain in the timeline.', 'error');
-          return;
-        }
-        if (index === state.activeBlockIndex) {
-          stopTickerInterval();
-          releaseScreenWakeLock();
-        }
-        state.schedule.splice(index, 1);
-        if (state.activeBlockIndex >= state.schedule.length) {
-          state.activeBlockIndex = state.schedule.length - 1;
-        }
-        if (state.timerState.status !== 'running') {
-          const curBlock = state.schedule[state.activeBlockIndex];
-          state.timerState = {
-            status: 'idle',
-            activeBlockId: curBlock.id,
-            remainingAtEvent: curBlock.duration * 60,
-            startedAtMs: null,
-            updatedAt: Date.now()
-          };
-        }
-        recalculateTimelineTimestamps();
-        saveState(true);
-        renderTimerCard();
-        renderScheduleTimeline();
-      }
-
-      function addExtraFocusBlock() {
-        const cfg = getActiveMethodConfig();
-        const focusCount = state.schedule.filter((b) => b.type === 'focus').length + 1;
-        state.schedule.push({
-          id: uid(),
-          type: 'focus',
-          title: `Focus Block ${focusCount}`,
-          duration: cfg.focus,
-          completed: false
-        });
-        recalculateTimelineTimestamps();
-        saveState(true);
-        renderTimerCard();
-        renderScheduleTimeline();
-        showToast('Added extra focus block.', 'info');
+        renderTimerDisplay();
       }
 
       // =========================================================================
-      // LONG-TERM GOALS CALCULATIONS & LOGIC
+      // WEB AUDIO COMPLETION CHIME & SCREEN WAKE LOCK
       // =========================================================================
-      function computeGoalMetrics(goal) {
-        const unitSuffix = goal.unit ? ` ${goal.unit}` : '';
-        const current = Math.max(0, Number(goal.current) || 0);
-        const target = Math.max(0.0001, Number(goal.target) || 1);
-        const remaining = Math.max(0, target - current);
-        const pctRaw = (current / target) * 100;
-        const pctClamped = Math.min(100, Math.max(0, Math.round(pctRaw * 10) / 10));
-        const daysLeft = goal.targetDate ? getDaysUntilDate(goal.targetDate) : null;
-
-        let dailyNeededRemaining = null;
-        let dailyNeededTotal = null;
-        if (daysLeft !== null) {
-          const effectiveDays = Math.max(1, daysLeft);
-          dailyNeededRemaining = remaining / effectiveDays;
-          dailyNeededTotal = target / effectiveDays;
-        }
-
-        return {
-          unitSuffix,
-          current,
-          target,
-          remaining,
-          pctRaw,
-          pctClamped,
-          daysLeft,
-          dailyNeededRemaining,
-          dailyNeededTotal
-        };
-      }
-
-      function setGoalFormMode(mode) {
-        selectedGoalFormMode = mode;
-        document.querySelectorAll('.goal-mode-btn').forEach((btn) => {
-          const isSelected = btn.dataset.goalMode === mode;
-          btn.className = isSelected
-            ? 'goal-mode-btn p-3 rounded-xl border text-left transition bg-indigo-500/10 border-indigo-500 text-indigo-700 dark:text-indigo-300 shadow-sm'
-            : 'goal-mode-btn p-3 rounded-xl border text-left transition bg-zinc-50 hover:bg-zinc-100 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border-zinc-200 dark:border-obsidian-700 text-zinc-700 dark:text-zinc-300';
-        });
-
-        const numericFields = document.getElementById('goal-numeric-fields');
-        const dateField = document.getElementById('goal-date-field');
-        if (!numericFields || !dateField) return;
-
-        if (mode === 'countdown') {
-          numericFields.classList.add('hidden');
-          dateField.classList.remove('hidden');
-        } else if (mode === 'progress') {
-          numericFields.classList.remove('hidden');
-          dateField.classList.add('hidden');
-        } else {
-          numericFields.classList.remove('hidden');
-          dateField.classList.remove('hidden');
-        }
-        updateGoalFormPreview();
-      }
-
-      function updateGoalFormPreview() {
-        const previewEl = document.getElementById('goal-live-preview');
-        if (!previewEl) return;
-
-        const currentVal = parseFloat(document.getElementById('goal-current-input')?.value) || 0;
-        const targetVal = parseFloat(document.getElementById('goal-target-num-input')?.value) || 0;
-        const unitRaw = (document.getElementById('goal-unit-input')?.value || '').trim();
-        const unitStr = unitRaw ? ` ${unitRaw}` : '';
-        const dateVal = document.getElementById('goal-date-input')?.value || '';
-        const daysLeft = getDaysUntilDate(dateVal);
-
-        if (selectedGoalFormMode === 'countdown') {
-          if (daysLeft === null) {
-            previewEl.textContent = 'Pick a target date to calculate days remaining.';
-          } else if (daysLeft > 0) {
-            previewEl.innerHTML = `<span class="font-mono font-bold text-indigo-600 dark:text-indigo-400">${daysLeft} day${daysLeft === 1 ? '' : 's'}</span> remaining until ${dateVal}.`;
-          } else if (daysLeft === 0) {
-            previewEl.innerHTML = `<span class="font-bold text-emerald-600 dark:text-emerald-400">Target date is today!</span>`;
-          } else {
-            previewEl.innerHTML = `<span class="font-mono font-bold text-rose-500">${Math.abs(daysLeft)} day${Math.abs(daysLeft) === 1 ? '' : 's'}</span> past target date (${dateVal}).`;
-          }
-          return;
-        }
-
-        if (selectedGoalFormMode === 'progress') {
-          if (targetVal <= 0) {
-            previewEl.textContent = 'Enter a target number greater than 0.';
-            return;
-          }
-          const pct = Math.round((currentVal / targetVal) * 1000) / 10;
-          const rem = Math.max(0, targetVal - currentVal);
-          previewEl.innerHTML = `<span class="font-mono font-bold text-emerald-600 dark:text-emerald-400">${pct}% complete</span> (${formatNumberClean(currentVal)} / ${formatNumberClean(targetVal)}${unitStr}) · ${formatNumberClean(rem)}${unitStr} left.`;
-          return;
-        }
-
-        if (targetVal <= 0 || daysLeft === null) {
-          previewEl.textContent = 'Enter target number and target date to calculate required daily pace.';
-          return;
-        }
-        const rem = Math.max(0, targetVal - currentVal);
-        const effectiveDays = Math.max(1, daysLeft);
-        const dailyRem = rem / effectiveDays;
-        const dailyTotal = targetVal / effectiveDays;
-        const pct = Math.round((currentVal / targetVal) * 1000) / 10;
-
-        previewEl.innerHTML = `Need <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400">${formatNumberClean(dailyRem)}${unitStr}/day</span> over ${daysLeft > 0 ? daysLeft : 0} days (${pct}% done · overall ${formatNumberClean(dailyTotal)}${unitStr}/day).`;
-      }
-
-      function handleAddGoalSubmit(e) {
-        e.preventDefault();
-        const titleInput = document.getElementById('goal-title-input');
-        const title = (titleInput?.value || '').trim();
-        if (!title) {
-          showToast('Please enter a goal title.', 'error');
-          return;
-        }
-
-        const mode = selectedGoalFormMode;
-        const dateVal = document.getElementById('goal-date-input')?.value || '';
-        const currentVal = Math.max(0, parseFloat(document.getElementById('goal-current-input')?.value) || 0);
-        const targetVal = parseFloat(document.getElementById('goal-target-num-input')?.value);
-        const unitVal = (document.getElementById('goal-unit-input')?.value || '').trim();
-
-        if ((mode === 'countdown' || mode === 'paced') && !dateVal) {
-          showToast('Please select a target date.', 'error');
-          return;
-        }
-        if ((mode === 'progress' || mode === 'paced') && (!Number.isFinite(targetVal) || targetVal <= 0)) {
-          showToast('Please enter a target number greater than 0.', 'error');
-          return;
-        }
-
-        state.goals.unshift({
-          id: uid(),
-          mode,
-          title,
-          targetDate: mode === 'progress' ? null : dateVal,
-          current: mode === 'countdown' ? null : currentVal,
-          target: mode === 'countdown' ? null : targetVal,
-          unit: mode === 'countdown' ? '' : unitVal,
-          createdAt: new Date().toISOString()
-        });
-
-        saveState(true);
-        titleInput.value = '';
-        renderGoalsTab();
-        showToast('Long-term goal added!', 'success');
-      }
-
-      function updateGoalCurrentValue(goalId, deltaOrAbsolute, isAbsolute = false) {
-        const goal = state.goals.find((g) => g.id === goalId);
-        if (!goal || goal.mode === 'countdown') return;
-        const nextVal = isAbsolute
-          ? Math.max(0, Number(deltaOrAbsolute) || 0)
-          : Math.max(0, Math.round(((Number(goal.current) || 0) + deltaOrAbsolute) * 100) / 100);
-        goal.current = nextVal;
-        saveState(true);
-        renderGoalsTab();
-      }
-
-      function deleteLongTermGoal(goalId) {
-        state.goals = state.goals.filter((g) => g.id !== goalId);
-        saveState(true);
-        renderGoalsTab();
-        showToast('Goal removed.', 'info');
-      }
-
-      // =========================================================================
-      // BACKUP EXPORT / IMPORT & RESET
-      // =========================================================================
-      function exportBackupJSON() {
+      function playCompletionChime() {
+        if (!state.soundEnabled) return;
         try {
-          const dataStr = JSON.stringify(state, null, 2);
-          const blob = new Blob([dataStr], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          const dateSlug = new Date().toISOString().slice(0, 10);
-          a.href = url;
-          a.download = `cadence-study-backup-${dateSlug}.json`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-          showToast('Study plan & goals exported to JSON.', 'success');
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!audioCtx) audioCtx = new AudioContextClass();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.14);
+
+            gain.gain.setValueAtTime(0.001, audioCtx.currentTime + idx * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.18, audioCtx.currentTime + idx * 0.14 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + idx * 0.14 + 0.45);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(audioCtx.currentTime + idx * 0.14);
+            osc.stop(audioCtx.currentTime + idx * 0.14 + 0.48);
+          });
         } catch (err) {
-          showToast('Export failed.', 'error');
+          // Ignore audio context autoplay blocks
         }
       }
 
-      function importBackupJSON(file) {
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function (e) {
-          try {
-            const parsed = JSON.parse(e.target.result);
-            if (!parsed || !Array.isArray(parsed.schedule)) {
-              throw new Error('Invalid backup format');
-            }
-            stopTickerInterval();
-            releaseScreenWakeLock();
-            const defaults = createDefaultState();
-            state = {
-              ...defaults,
-              ...parsed,
-              goals: Array.isArray(parsed.goals) ? parsed.goals : [],
-              timerState: {
-                ...defaults.timerState,
-                ...(parsed.timerState || {}),
-                status: 'idle',
-                startedAtMs: null
+      async function requestWakeLock() {
+        const badge = document.getElementById('wake-lock-badge');
+        try {
+          if ('wakeLock' in navigator && !wakeLockSentinel) {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockSentinel.addEventListener('release', () => {
+              wakeLockSentinel = null;
+              if (badge) {
+                badge.classList.add('hidden');
+                badge.classList.remove('inline-flex');
               }
-            };
-            recalculateTimelineTimestamps();
-            saveState(true, true);
-            renderAll();
-            showToast('Backup restored successfully.', 'success');
-          } catch (err) {
-            showToast('Invalid JSON backup file.', 'error');
+            });
+            if (badge) {
+              badge.classList.remove('hidden');
+              badge.classList.add('inline-flex');
+            }
           }
-        };
-        reader.readAsText(file);
-      }
-
-      // =========================================================================
-      // UI RENDERING FUNCTIONS
-      // =========================================================================
-      function applyTheme() {
-        const html = document.documentElement;
-        if (state.theme === 'dark') {
-          html.classList.add('dark');
-        } else {
-          html.classList.remove('dark');
+        } catch (err) {
+          // Wake lock unsupported or denied
         }
       }
 
-      function renderHeaderDate() {
-        const label = document.getElementById('header-date-label');
-        if (!label) return;
-        const now = new Date();
-        label.textContent = now.toLocaleDateString(undefined, {
-          weekday: 'long',
-          month: 'short',
-          day: 'numeric'
-        });
-      }
-
-      function renderActiveTab() {
-        const isDaily = state.activeTab !== 'goals';
-        const dailyView = document.getElementById('view-daily');
-        const goalsView = document.getElementById('view-goals');
-        const dailyBtn = document.getElementById('tab-btn-daily');
-        const goalsBtn = document.getElementById('tab-btn-goals');
-
-        if (dailyView && goalsView) {
-          if (isDaily) {
-            dailyView.classList.remove('hidden');
-            dailyView.classList.add('grid');
-            goalsView.classList.add('hidden');
-            goalsView.classList.remove('grid');
-          } else {
-            goalsView.classList.remove('hidden');
-            goalsView.classList.add('grid');
-            dailyView.classList.add('hidden');
-            dailyView.classList.remove('grid');
-          }
-        }
-
-        if (dailyBtn && goalsBtn) {
-          dailyBtn.className = isDaily
-            ? 'nav-tab-btn flex-1 lg:flex-initial justify-center px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white dark:bg-obsidian-800 text-zinc-900 dark:text-white shadow-sm'
-            : 'nav-tab-btn flex-1 lg:flex-initial justify-center px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200';
-          goalsBtn.className = !isDaily
-            ? 'nav-tab-btn flex-1 lg:flex-initial justify-center px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-white dark:bg-obsidian-800 text-zinc-900 dark:text-white shadow-sm'
-            : 'nav-tab-btn flex-1 lg:flex-initial justify-center px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200';
-        }
-
-        const badge = document.getElementById('goals-count-badge');
+      function releaseWakeLock() {
+        const badge = document.getElementById('wake-lock-badge');
         if (badge) {
-          badge.textContent = String(state.goals.length);
+          badge.classList.add('hidden');
+          badge.classList.remove('inline-flex');
+        }
+        if (wakeLockSentinel) {
+          wakeLockSentinel.release().catch(() => {});
+          wakeLockSentinel = null;
         }
       }
 
+      // =========================================================================
+      // DAILY PLANNER RENDERING
+      // =========================================================================
       function renderMethodGrid() {
         const grid = document.getElementById('method-grid');
         if (!grid) return;
-        grid.innerHTML = '';
 
-        STUDY_METHODS.forEach((method) => {
-          const isSelected = method.id === state.methodId;
+        grid.innerHTML = '';
+        Object.values(STUDY_METHODS).forEach((m) => {
+          const isSelected = state.methodId === m.id;
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = isSelected
-            ? 'text-left p-3.5 rounded-xl border-2 border-indigo-500 bg-indigo-500/10 dark:bg-indigo-500/15 transition flex flex-col justify-between'
-            : 'text-left p-3.5 rounded-xl border border-zinc-200 dark:border-obsidian-700 bg-zinc-50/70 hover:bg-zinc-100 dark:bg-obsidian-850/70 dark:hover:bg-obsidian-800 transition flex flex-col justify-between';
-
+          btn.className = `p-3 rounded-xl border text-left transition ${
+            isSelected
+              ? 'bg-indigo-600/10 border-indigo-500 text-zinc-900 dark:text-white shadow-sm'
+              : 'bg-zinc-50 hover:bg-zinc-100 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border-zinc-200/80 dark:border-obsidian-700 text-zinc-700 dark:text-zinc-300'
+          }`;
           btn.innerHTML = `
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="font-semibold text-xs sm:text-sm text-zinc-900 dark:text-white">${method.name}</span>
-              <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-white/80 dark:bg-obsidian-900 text-indigo-600 dark:text-indigo-400 border border-zinc-200/80 dark:border-obsidian-700 shrink-0">${method.badge}</span>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-semibold">${escapeHTML(m.name)}</span>
+              ${isSelected ? '<span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>' : ''}
             </div>
-            <p class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">${method.description}</p>
+            <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">${escapeHTML(m.desc)}</div>
           `;
-
           btn.addEventListener('click', () => {
-            state.methodId = method.id;
+            state.methodId = m.id;
             saveState(true);
-            renderMethodGrid();
-            renderConfigInputs();
+            syncMethodControlsUI();
           });
-
           grid.appendChild(btn);
         });
       }
 
-      function renderConfigInputs() {
+      function syncMethodControlsUI() {
+        renderMethodGrid();
         const cfg = getActiveMethodConfig();
         const badge = document.getElementById('active-method-badge');
         if (badge) badge.textContent = `${cfg.focus}m / ${cfg.shortBreak}m`;
@@ -2168,110 +1610,130 @@
         if (cShort) cShort.value = state.customConfig.shortBreak;
         if (cLong) cLong.value = state.customConfig.longBreak;
         if (cCycles) cCycles.value = state.customConfig.cyclesBeforeLong;
-
-        const targetHoursEl = document.getElementById('target-hours');
-        const targetMinsEl = document.getElementById('target-minutes');
-        const hrs = Math.floor(state.targetMinutes / 60);
-        const mins = state.targetMinutes % 60;
-        if (targetHoursEl) targetHoursEl.value = hrs;
-        if (targetMinsEl) targetMinsEl.value = mins;
-
-        const summaryBadge = document.getElementById('target-summary-badge');
-        if (summaryBadge) summaryBadge.textContent = formatDurationHuman(state.targetMinutes);
-
-        document.querySelectorAll('.preset-duration-btn').forEach((btn) => {
-          const presetMins = parseInt(btn.dataset.presetMins, 10);
-          const active = presetMins === state.targetMinutes;
-          btn.className = active
-            ? 'preset-duration-btn px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-indigo-600 text-white border border-indigo-500 transition'
-            : 'preset-duration-btn px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-zinc-100 hover:bg-zinc-200 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border border-zinc-200/80 dark:border-obsidian-700 text-zinc-700 dark:text-zinc-300 transition';
-        });
-
-        const startTimeInput = document.getElementById('start-time-input');
-        if (startTimeInput) startTimeInput.value = state.startTime;
-
-        const countingSelect = document.getElementById('counting-mode-select');
-        if (countingSelect) countingSelect.value = state.countingMode;
       }
 
-      function renderTimerCard() {
-        const activeBlock = state.schedule[state.activeBlockIndex] || {
-          type: 'focus',
-          title: 'Focus Block 1',
-          duration: 25,
-          startMin: parseTimeToMinutes(state.startTime),
-          endMin: parseTimeToMinutes(state.startTime) + 25
-        };
+      function syncTargetDurationUI() {
+        const total = clampInt(state.targetMinutes, 5, 960, 180);
+        const h = Math.floor(total / 60);
+        const m = total % 60;
 
-        const isFocus = activeBlock.type === 'focus';
-        const isRunning = state.timerState.status === 'running';
-        const liveRemainingSec = getLiveRemainingSeconds();
-        const totalSec = Math.max(1, activeBlock.duration * 60);
-        const fraction = Math.min(1, Math.max(0, liveRemainingSec / totalSec));
-        const dashOffset = RING_CIRCUMFERENCE * (1 - fraction);
+        const hInput = document.getElementById('target-hours');
+        const mInput = document.getElementById('target-minutes');
+        const badge = document.getElementById('target-summary-badge');
 
-        const ring = document.getElementById('timer-progress-ring');
-        const accentBar = document.getElementById('timer-accent-bar');
+        if (hInput && document.activeElement !== hInput) hInput.value = h;
+        if (mInput && document.activeElement !== mInput) mInput.value = m;
+        if (badge) badge.textContent = formatDurationHuman(total);
+
+        document.querySelectorAll('.preset-duration-btn').forEach((btn) => {
+          const pMins = parseInt(btn.getAttribute('data-preset-mins'), 10);
+          const active = pMins === total;
+          btn.classList.toggle('bg-indigo-600', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('border-indigo-500', active);
+        });
+      }
+
+      function renderTimerDisplay() {
+        const block = getActiveBlock();
+        const displayEl = document.getElementById('timer-display');
         const phaseBadge = document.getElementById('timer-phase-badge');
-
-        if (ring) {
-          ring.style.strokeDashoffset = String(dashOffset);
-          ring.classList.toggle('text-indigo-500', isFocus);
-          ring.classList.toggle('text-emerald-500', !isFocus);
-        }
-        if (accentBar) {
-          accentBar.classList.toggle('bg-indigo-500', isFocus);
-          accentBar.classList.toggle('bg-emerald-500', !isFocus);
-        }
-        if (phaseBadge) {
-          phaseBadge.textContent = isFocus ? 'Focus' : (activeBlock.type === 'long-break' ? 'Long Break' : 'Short Break');
-          phaseBadge.className = isFocus
-            ? 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 mb-1.5'
-            : 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mb-1.5';
-        }
-
-        const display = document.getElementById('timer-display');
-        if (display) {
-          display.textContent = formatTimerClock(liveRemainingSec);
-        }
-
-        const counter = document.getElementById('timer-block-counter');
-        if (counter) {
-          counter.textContent = `Block ${Math.min(state.schedule.length, state.activeBlockIndex + 1)} of ${Math.max(1, state.schedule.length)}`;
-        }
-
+        const counterEl = document.getElementById('timer-block-counter');
         const titleEl = document.getElementById('active-block-title');
-        if (titleEl) {
-          titleEl.textContent = activeBlock.title;
-        }
-
         const windowEl = document.getElementById('active-block-time-window');
-        if (windowEl) {
-          windowEl.textContent = `Scheduled: ${formatMinutesToHHMM(activeBlock.startMin)} – ${formatMinutesToHHMM(activeBlock.endMin)} (${activeBlock.duration} min)`;
-        }
+        const ringEl = document.getElementById('timer-progress-ring');
+        const accentBar = document.getElementById('timer-accent-bar');
 
-        const playIcon = document.getElementById('icon-play');
-        const pauseIcon = document.getElementById('icon-pause');
+        const startPauseBtn = document.getElementById('timer-start-pause-btn');
         const startPauseText = document.getElementById('timer-start-pause-text');
-        if (playIcon && pauseIcon && startPauseText) {
-          if (isRunning) {
-            playIcon.classList.add('hidden');
-            pauseIcon.classList.remove('hidden');
-            startPauseText.textContent = 'Pause';
+        const iconPlay = document.getElementById('icon-play');
+        const iconPause = document.getElementById('icon-pause');
+
+        const isBreak = block && block.type !== 'focus';
+
+        if (displayEl) displayEl.textContent = formatSecondsMMSS(remainingSeconds);
+
+        if (phaseBadge) {
+          if (!block) {
+            phaseBadge.textContent = 'Ready';
+            phaseBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 mb-1.5';
+          } else if (block.type === 'long-break') {
+            phaseBadge.textContent = 'Long Break';
+            phaseBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-teal-500/10 text-teal-600 dark:text-teal-400 mb-1.5';
+          } else if (block.type === 'short-break') {
+            phaseBadge.textContent = 'Short Break';
+            phaseBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mb-1.5';
           } else {
-            playIcon.classList.remove('hidden');
-            pauseIcon.classList.add('hidden');
-            startPauseText.textContent = isFocus ? 'Start Focus' : 'Start Break';
+            phaseBadge.textContent = 'Focus';
+            phaseBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 mb-1.5';
           }
         }
 
+        if (ringEl) {
+          const total = Math.max(1, activeBlockTotalSeconds);
+          const ratio = Math.min(1, Math.max(0, remainingSeconds / total));
+          const offset = RING_CIRCUMFERENCE * (1 - ratio);
+          ringEl.style.strokeDasharray = `${RING_CIRCUMFERENCE}`;
+          ringEl.style.strokeDashoffset = `${offset}`;
+          ringEl.classList.toggle('text-emerald-500', Boolean(isBreak));
+          ringEl.classList.toggle('text-indigo-500', !isBreak);
+        }
+
+        if (accentBar) {
+          accentBar.classList.toggle('bg-emerald-500', Boolean(isBreak));
+          accentBar.classList.toggle('bg-indigo-500', !isBreak);
+        }
+
+        if (counterEl) {
+          const idx = block ? state.schedule.findIndex((b) => b.id === block.id) + 1 : 0;
+          counterEl.textContent = state.schedule.length > 0 ? `Block ${idx} of ${state.schedule.length}` : 'No blocks';
+        }
+
+        if (titleEl) {
+          titleEl.textContent = block ? block.title : 'No Active Session';
+        }
+
+        if (windowEl) {
+          windowEl.textContent = block
+            ? `Scheduled: ${block.startStr} – ${block.endStr} (${block.duration} min)`
+            : 'Click "Generate Study Schedule" to plan your day';
+        }
+
+        if (startPauseText && iconPlay && iconPause && startPauseBtn) {
+          if (isTimerRunning) {
+            startPauseText.textContent = 'Pause';
+            iconPlay.classList.add('hidden');
+            iconPause.classList.remove('hidden');
+            startPauseBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-500');
+            startPauseBtn.classList.add('bg-amber-600', 'hover:bg-amber-500');
+          } else {
+            startPauseText.textContent = isBreak ? 'Start Break' : 'Start Focus';
+            iconPlay.classList.remove('hidden');
+            iconPause.classList.add('hidden');
+            startPauseBtn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+            startPauseBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-500');
+          }
+        }
+
+        // Daily Focus Progress Bar
+        const focusBlocks = state.schedule.filter((b) => b.type === 'focus');
+        const totalFocusMins = focusBlocks.reduce((acc, b) => acc + b.duration, 0);
+        const completedFocusMins = focusBlocks.filter((b) => b.completed).reduce((acc, b) => acc + b.duration, 0);
+        const pct = totalFocusMins > 0 ? Math.min(100, Math.round((completedFocusMins / totalFocusMins) * 100)) : 0;
+
+        const progText = document.getElementById('daily-progress-text');
+        const progBar = document.getElementById('daily-progress-bar');
+        if (progText) progText.textContent = `${completedFocusMins}m / ${totalFocusMins}m (${pct}%)`;
+        if (progBar) progBar.style.width = `${pct}%`;
+
+        // Auto-Next & Sound Toggle States
         const autoBtn = document.getElementById('auto-advance-toggle');
-        const autoLabel = document.getElementById('auto-advance-label');
-        if (autoBtn && autoLabel) {
-          autoLabel.textContent = state.autoAdvance ? 'Auto-Next: On' : 'Auto-Next: Off';
+        const autoLbl = document.getElementById('auto-advance-label');
+        if (autoBtn && autoLbl) {
+          autoLbl.textContent = `Auto-Next: ${state.autoAdvance ? 'On' : 'Off'}`;
           autoBtn.className = state.autoAdvance
-            ? 'px-2.5 py-1 rounded-lg text-xs font-medium border transition flex items-center gap-1.5 bg-indigo-500/10 border-indigo-500/30 text-indigo-600 dark:text-indigo-400'
-            : 'px-2.5 py-1 rounded-lg text-xs font-medium border transition flex items-center gap-1.5 bg-zinc-100 dark:bg-obsidian-850 border-zinc-200 dark:border-obsidian-700 text-zinc-500 dark:text-zinc-400';
+            ? 'px-2.5 py-1 rounded-lg text-xs font-medium border bg-indigo-500/10 border-indigo-500/30 text-indigo-600 dark:text-indigo-400 transition flex items-center gap-1.5'
+            : 'px-2.5 py-1 rounded-lg text-xs font-medium border bg-zinc-100 dark:bg-obsidian-850 border-zinc-200 dark:border-obsidian-700 text-zinc-500 dark:text-zinc-400 transition flex items-center gap-1.5';
         }
 
         const soundOn = document.getElementById('icon-sound-on');
@@ -2279,22 +1741,6 @@
         if (soundOn && soundOff) {
           soundOn.classList.toggle('hidden', !state.soundEnabled);
           soundOff.classList.toggle('hidden', state.soundEnabled);
-        }
-
-        const focusBlocks = state.schedule.filter((b) => b.type === 'focus');
-        const totalFocusMins = focusBlocks.reduce((acc, b) => acc + b.duration, 0);
-        const completedFocusMins = focusBlocks
-          .filter((b) => b.completed)
-          .reduce((acc, b) => acc + b.duration, 0);
-        const pct = totalFocusMins > 0 ? Math.min(100, Math.round((completedFocusMins / totalFocusMins) * 100)) : 0;
-
-        const progressText = document.getElementById('daily-progress-text');
-        const progressBar = document.getElementById('daily-progress-bar');
-        if (progressText) {
-          progressText.textContent = `${completedFocusMins}m / ${totalFocusMins}m (${pct}%)`;
-        }
-        if (progressBar) {
-          progressBar.style.width = `${pct}%`;
         }
       }
 
@@ -2304,454 +1750,1174 @@
         if (!container) return;
 
         const focusBlocks = state.schedule.filter((b) => b.type === 'focus');
-        const totalFocusMins = focusBlocks.reduce((acc, b) => acc + b.duration, 0);
-        const totalAllMins = state.schedule.reduce((acc, b) => acc + b.duration, 0);
-        const firstStart = state.schedule.length ? formatMinutesToHHMM(state.schedule[0].startMin) : state.startTime;
-        const lastEnd = state.schedule.length ? formatMinutesToHHMM(state.schedule[state.schedule.length - 1].endMin) : state.startTime;
+        const breakBlocks = state.schedule.filter((b) => b.type !== 'focus');
+        const totalFocusMins = focusBlocks.reduce((s, b) => s + b.duration, 0);
+        const totalBreakMins = breakBlocks.reduce((s, b) => s + b.duration, 0);
 
         if (statsEl) {
-          statsEl.textContent = `${focusBlocks.length} focus blocks (${formatDurationHuman(totalFocusMins)} focus · ${formatDurationHuman(totalAllMins)} total) · ${firstStart} → ${lastEnd}`;
+          if (state.schedule.length === 0) {
+            statsEl.textContent = 'No blocks scheduled yet.';
+          } else {
+            const first = state.schedule[0];
+            const last = state.schedule[state.schedule.length - 1];
+            statsEl.textContent = `${focusBlocks.length} focus blocks (${formatDurationHuman(totalFocusMins)}) • ${formatDurationHuman(totalBreakMins)} breaks • ${first.startStr} – ${last.endStr}`;
+          }
         }
 
         container.innerHTML = '';
 
+        if (state.schedule.length === 0) {
+          container.innerHTML = `
+            <div class="text-center py-10 px-4 rounded-2xl border border-dashed border-zinc-200 dark:border-obsidian-700">
+              <p class="text-sm font-medium text-zinc-600 dark:text-zinc-300">Your study timeline is empty</p>
+              <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Configure your method and daily goal on the left, then click Generate Study Schedule.</p>
+            </div>
+          `;
+          return;
+        }
+
         state.schedule.forEach((block, index) => {
-          const isFocus = block.type === 'focus';
-          const isActive = index === state.activeBlockIndex;
+          const isActive = block.id === state.activeBlockId;
+          const isBreak = block.type !== 'focus';
 
           const row = document.createElement('div');
-          row.className = isActive
-            ? 'group flex items-center gap-3 p-3 rounded-xl border-2 border-indigo-500 bg-indigo-500/5 dark:bg-indigo-500/10 transition'
-            : isFocus
-              ? 'group flex items-center gap-3 p-3 rounded-xl border border-zinc-200 dark:border-obsidian-800 bg-zinc-50/70 dark:bg-obsidian-850/70 hover:border-zinc-300 dark:hover:border-obsidian-700 transition'
-              : 'group flex items-center gap-3 p-2.5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 dark:bg-emerald-500/10 transition';
+          row.className = `group flex items-center gap-3 p-3 rounded-xl border transition ${
+            isActive
+              ? 'bg-indigo-500/10 border-indigo-500/50 shadow-sm'
+              : isBreak
+              ? 'bg-emerald-500/5 dark:bg-obsidian-850/60 border-zinc-200/70 dark:border-obsidian-800'
+              : 'bg-zinc-50/80 dark:bg-obsidian-850 border-zinc-200/80 dark:border-obsidian-800 hover:border-zinc-300 dark:hover:border-obsidian-700'
+          }`;
 
-          // Completion Checkbox
+          // Checkbox
           const checkBtn = document.createElement('button');
           checkBtn.type = 'button';
-          checkBtn.title = block.completed ? 'Mark Incomplete' : 'Mark Complete';
-          checkBtn.className = block.completed
-            ? 'w-5 h-5 rounded-md bg-emerald-500 text-white flex items-center justify-center shrink-0 transition'
-            : 'w-5 h-5 rounded-md border-2 border-zinc-300 dark:border-obsidian-600 hover:border-indigo-500 flex items-center justify-center shrink-0 transition';
-          checkBtn.innerHTML = block.completed
-            ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>'
-            : '';
+          checkBtn.title = block.completed ? 'Mark Incomplete' : 'Mark Completed';
+          checkBtn.className = `w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${
+            block.completed
+              ? 'bg-emerald-500 border-emerald-500 text-white'
+              : 'border-zinc-300 dark:border-obsidian-600 hover:border-indigo-500'
+          }`;
+          if (block.completed) {
+            checkBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+          }
           checkBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            toggleBlockCompleted(index);
+            block.completed = !block.completed;
+            saveState(true);
+            renderScheduleTimeline();
+            renderTimerDisplay();
           });
 
-          // Time Window Pill
-          const timeBadge = document.createElement('div');
-          timeBadge.className = 'text-xs font-mono text-zinc-500 dark:text-zinc-400 tabular-nums shrink-0 w-[92px] sm:w-[104px] cursor-pointer';
-          timeBadge.textContent = `${formatMinutesToHHMM(block.startMin)}–${formatMinutesToHHMM(block.endMin)}`;
-          timeBadge.addEventListener('click', () => selectScheduleBlock(index));
+          // Time Column
+          const timeCol = document.createElement('div');
+          timeCol.className = 'text-xs font-mono text-zinc-500 dark:text-zinc-400 shrink-0 w-24 tabular-nums';
+          timeCol.textContent = `${block.startStr}–${block.endStr}`;
 
-          // Editable Title Input
-          const titleWrap = document.createElement('div');
-          titleWrap.className = 'flex-1 min-w-0 flex items-center gap-2';
+          // Title & Badge Column
+          const mainCol = document.createElement('div');
+          mainCol.className = 'flex-1 min-w-0 flex items-center gap-2';
 
           const titleInput = document.createElement('input');
           titleInput.type = 'text';
           titleInput.value = block.title;
           titleInput.ariaLabel = 'Block title';
-          titleInput.className = `w-full bg-transparent text-sm font-medium focus:outline-none focus:bg-white dark:focus:bg-obsidian-900 focus:px-2 focus:py-0.5 rounded-lg transition truncate ${
-            block.completed ? 'line-through opacity-55' : ''
-          } ${isFocus ? 'text-zinc-900 dark:text-zinc-100' : 'text-emerald-700 dark:text-emerald-400'}`;
-
-          titleInput.addEventListener('change', (e) => {
-            const trimmed = e.target.value.trim();
-            block.title = trimmed || (isFocus ? `Focus Block ${index + 1}` : 'Break');
-            e.target.value = block.title;
-            saveState(true);
-            if (index === state.activeBlockIndex) {
-              renderTimerCard();
+          titleInput.className = `w-full bg-transparent text-sm font-medium focus:outline-none focus:bg-white dark:focus:bg-obsidian-900 focus:px-2 focus:py-0.5 focus:rounded-md transition truncate ${
+            block.completed
+              ? 'line-through text-zinc-400 dark:text-zinc-500'
+              : isBreak
+              ? 'text-emerald-700 dark:text-emerald-400'
+              : 'text-zinc-900 dark:text-zinc-100'
+          }`;
+          titleInput.addEventListener('change', () => {
+            const val = titleInput.value.trim();
+            if (val) {
+              block.title = val;
+              saveState(true);
+              renderTimerDisplay();
+            } else {
+              titleInput.value = block.title;
             }
           });
-          titleWrap.appendChild(titleInput);
 
-          // Duration Badge
-          const durPill = document.createElement('span');
-          durPill.className = isFocus
-            ? 'text-[11px] font-mono px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shrink-0 tabular-nums'
-            : 'text-[11px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 shrink-0 tabular-nums';
-          durPill.textContent = `${block.duration}m`;
+          mainCol.appendChild(titleInput);
 
-          // Action Controls: Focus/Select, Move Up, Move Down, Delete
-          const actions = document.createElement('div');
-          actions.className = 'flex items-center gap-1 shrink-0';
+          // Duration Pill
+          const durBadge = document.createElement('span');
+          durBadge.className = `text-[11px] font-mono px-2 py-0.5 rounded-md shrink-0 tabular-nums ${
+            isBreak
+              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+              : 'bg-zinc-200/70 dark:bg-obsidian-800 text-zinc-600 dark:text-zinc-300'
+          }`;
+          durBadge.textContent = `${block.duration}m`;
 
-          const focusBtn = document.createElement('button');
-          focusBtn.type = 'button';
-          focusBtn.title = 'Load into Timer';
-          focusBtn.className = isActive
-            ? 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white'
-            : 'px-2 py-1 rounded-lg text-[11px] font-medium bg-zinc-200/70 hover:bg-indigo-600 hover:text-white dark:bg-obsidian-800 dark:hover:bg-indigo-600 text-zinc-600 dark:text-zinc-300 transition';
-          focusBtn.textContent = isActive ? 'Active' : 'Start';
-          focusBtn.addEventListener('click', () => {
-            selectScheduleBlock(index);
-            if (!isActive) startTimer();
-          });
+          // Action Controls (Focus Timer on Block, Move Up/Down, Delete)
+          const actionsDiv = document.createElement('div');
+          actionsDiv.className = 'flex items-center gap-1 shrink-0';
+
+          const playThisBtn = document.createElement('button');
+          playThisBtn.type = 'button';
+          playThisBtn.title = 'Load into Timer';
+          playThisBtn.className = `p-1.5 rounded-lg text-xs transition ${
+            isActive
+              ? 'bg-indigo-600 text-white'
+              : 'text-zinc-400 hover:text-indigo-500 hover:bg-indigo-500/10'
+          }`;
+          playThisBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
+          playThisBtn.addEventListener('click', () => selectBlockById(block.id));
 
           const upBtn = document.createElement('button');
           upBtn.type = 'button';
           upBtn.title = 'Move Up';
           upBtn.disabled = index === 0;
           upBtn.className = 'p-1 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 disabled:opacity-25 transition hidden sm:inline-flex';
-          upBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"></polyline></svg>';
-          upBtn.addEventListener('click', () => moveScheduleBlock(index, -1));
-
-          const downBtn = document.createElement('button');
-          downBtn.type = 'button';
-          downBtn.title = 'Move Down';
-          downBtn.disabled = index === state.schedule.length - 1;
-          downBtn.className = 'p-1 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 disabled:opacity-25 transition hidden sm:inline-flex';
-          downBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>';
-          downBtn.addEventListener('click', () => moveScheduleBlock(index, 1));
+          upBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"></polyline></svg>';
+          upBtn.addEventListener('click', () => {
+            if (index === 0) return;
+            [state.schedule[index - 1], state.schedule[index]] = [state.schedule[index], state.schedule[index - 1]];
+            recalculateScheduleTimestamps();
+            saveState(true);
+            renderScheduleTimeline();
+            renderTimerDisplay();
+          });
 
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
-          delBtn.title = 'Delete Block';
-          delBtn.className = 'p-1 rounded-lg text-zinc-400 hover:text-rose-500 transition';
-          delBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
-          delBtn.addEventListener('click', () => deleteScheduleBlock(index));
+          delBtn.title = 'Remove Block';
+          delBtn.className = 'p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 transition';
+          delBtn.innerHTML = '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+          delBtn.addEventListener('click', () => {
+            state.schedule.splice(index, 1);
+            recalculateScheduleTimestamps();
+            if (state.activeBlockId === block.id) {
+              const next = state.schedule[0] || null;
+              state.activeBlockId = next ? next.id : null;
+              stopTimerInterval();
+              remainingSeconds = next ? next.duration * 60 : getActiveMethodConfig().focus * 60;
+              activeBlockTotalSeconds = remainingSeconds;
+            }
+            saveState(true);
+            renderScheduleTimeline();
+            renderTimerDisplay();
+          });
 
-          actions.appendChild(focusBtn);
-          actions.appendChild(upBtn);
-          actions.appendChild(downBtn);
-          actions.appendChild(delBtn);
+          actionsDiv.appendChild(playThisBtn);
+          actionsDiv.appendChild(upBtn);
+          actionsDiv.appendChild(delBtn);
 
           row.appendChild(checkBtn);
-          row.appendChild(timeBadge);
-          row.appendChild(titleWrap);
-          row.appendChild(durPill);
-          row.appendChild(actions);
+          row.appendChild(timeCol);
+          row.appendChild(mainCol);
+          row.appendChild(durBadge);
+          row.appendChild(actionsDiv);
 
           container.appendChild(row);
         });
       }
 
+      // =========================================================================
+      // LONG-TERM GOALS CALCULATIONS & RENDERING
+      // =========================================================================
+      function calculateDaysUntilDate(dateStr) {
+        if (!dateStr) return null;
+        const parts = dateStr.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return null;
+        const target = new Date(parts[0], parts[1] - 1, parts[2]);
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        return Math.round((target - today) / (1000 * 60 * 60 * 24));
+      }
+
+      function calculateDaysBetweenDates(startDateStr, endDateStr) {
+        if (!startDateStr || !endDateStr) return null;
+        const sParts = startDateStr.split('-').map(Number);
+        const eParts = endDateStr.split('-').map(Number);
+        if (sParts.length !== 3 || eParts.length !== 3 || sParts.some(isNaN) || eParts.some(isNaN)) return null;
+        const start = new Date(sParts[0], sParts[1] - 1, sParts[2]);
+        const end = new Date(eParts[0], eParts[1] - 1, eParts[2]);
+        return Math.round((end - start) / (1000 * 60 * 60 * 24));
+      }
+
+      function formatFriendlyDate(dateStr) {
+        if (!dateStr) return '';
+        const parts = dateStr.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return dateStr;
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+      }
+
+      function computeGoalTimelineMetrics(goal) {
+        const daysLeft = calculateDaysUntilDate(goal.targetDate);
+        const hasStartDate = Boolean(goal.startDate && /^\d{4}-\d{2}-\d{2}$/.test(goal.startDate));
+        if (!hasStartDate) {
+          return {
+            hasStartDate: false,
+            daysLeft,
+            daysUntilStart: null,
+            isNotStarted: false,
+            totalSpanDays: null,
+            elapsedDays: null,
+            elapsedPct: null,
+            effectivePaceDays: Math.max(1, daysLeft || 1)
+          };
+        }
+
+        const daysUntilStart = calculateDaysUntilDate(goal.startDate);
+        const rawSpan = calculateDaysBetweenDates(goal.startDate, goal.targetDate);
+        const totalSpanDays = Math.max(1, rawSpan !== null ? rawSpan : 1);
+        const isNotStarted = daysUntilStart !== null && daysUntilStart > 0;
+
+        if (isNotStarted) {
+          return {
+            hasStartDate: true,
+            daysLeft,
+            daysUntilStart,
+            isNotStarted: true,
+            totalSpanDays,
+            elapsedDays: 0,
+            elapsedPct: 0,
+            effectivePaceDays: totalSpanDays
+          };
+        }
+
+        const elapsedDays = Math.max(0, -daysUntilStart);
+        const clampedElapsed = Math.min(totalSpanDays, elapsedDays);
+        const elapsedPct = rawSpan !== null && rawSpan <= 0
+          ? 100
+          : Math.min(100, Math.max(0, (clampedElapsed / totalSpanDays) * 100));
+
+        return {
+          hasStartDate: true,
+          daysLeft,
+          daysUntilStart,
+          isNotStarted: false,
+          totalSpanDays,
+          elapsedDays,
+          elapsedPct,
+          effectivePaceDays: Math.max(1, daysLeft || 1)
+        };
+      }
+
+      function formatGoalNumber(val) {
+        const num = Number(val);
+        if (!Number.isFinite(num)) return '0';
+        return Number.isInteger(num) ? num.toString() : num.toFixed(1).replace(/\.0$/, '');
+      }
+
+      function setGoalFormMode(mode) {
+        selectedGoalFormMode = mode;
+        document.querySelectorAll('.goal-mode-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-goal-mode') === mode;
+          btn.className = `goal-mode-btn p-3 rounded-xl border text-left transition ${
+            active
+              ? 'bg-indigo-600/10 border-indigo-500 text-zinc-900 dark:text-white shadow-sm'
+              : 'bg-zinc-50 hover:bg-zinc-100 dark:bg-obsidian-850 dark:hover:bg-obsidian-800 border-zinc-200/80 dark:border-obsidian-700 text-zinc-600 dark:text-zinc-400'
+          }`;
+        });
+
+        const numericFields = document.getElementById('goal-numeric-fields');
+        const dateField = document.getElementById('goal-date-field');
+        if (numericFields) numericFields.classList.toggle('hidden', mode === 'countdown');
+        if (dateField) {
+          dateField.classList.toggle('hidden', mode === 'progress');
+          dateField.classList.toggle('grid', mode !== 'progress');
+        }
+
+        updateGoalFormPreview();
+      }
+
+      function updateGoalFormPreview() {
+        const previewEl = document.getElementById('goal-live-preview');
+        if (!previewEl) return;
+
+        const mode = selectedGoalFormMode;
+        const startDateVal = (document.getElementById('goal-start-date-input')?.value || '').trim();
+        const dateVal = (document.getElementById('goal-date-input')?.value || '').trim();
+        const currentVal = Math.max(0, parseFloat(document.getElementById('goal-current-input')?.value) || 0);
+        const targetVal = parseFloat(document.getElementById('goal-target-num-input')?.value) || 0;
+        const unit = (document.getElementById('goal-unit-input')?.value || '').trim();
+        const unitSuffix = unit ? ` ${unit}` : '';
+
+        if (mode === 'countdown') {
+          const days = calculateDaysUntilDate(dateVal);
+          if (days === null) {
+            previewEl.textContent = 'Select a target date to preview days remaining.';
+          } else {
+            const metrics = computeGoalTimelineMetrics({ startDate: startDateVal, targetDate: dateVal });
+            let startInfo = '';
+            if (metrics.hasStartDate) {
+              if (metrics.isNotStarted) {
+                startInfo = ` Starts in ${metrics.daysUntilStart} day${metrics.daysUntilStart === 1 ? '' : 's'} (${metrics.totalSpanDays}-day planned window).`;
+              } else {
+                startInfo = ` Started ${formatFriendlyDate(startDateVal)} (${Math.round(metrics.elapsedPct)}% of timeline elapsed).`;
+              }
+            }
+
+            if (days > 0) {
+              previewEl.innerHTML = `<span class="font-mono font-bold text-indigo-600 dark:text-indigo-400">${days} day${days === 1 ? '' : 's'}</span> remaining until ${formatFriendlyDate(dateVal)}.${escapeHTML(startInfo)}`;
+            } else if (days === 0) {
+              previewEl.innerHTML = `<span class="font-bold text-emerald-600 dark:text-emerald-400">Target date is today!</span>${escapeHTML(startInfo)}`;
+            } else {
+              previewEl.innerHTML = `<span class="font-mono font-bold text-rose-500">${Math.abs(days)} day${Math.abs(days) === 1 ? '' : 's'} overdue</span> since ${formatFriendlyDate(dateVal)}.`;
+            }
+          }
+        } else if (mode === 'progress') {
+          if (targetVal <= 0) {
+            previewEl.textContent = 'Enter a target number greater than 0.';
+          } else {
+            const pct = Math.min(100, Math.max(0, (currentVal / targetVal) * 100));
+            const remaining = Math.max(0, targetVal - currentVal);
+            previewEl.innerHTML = `<span class="font-mono font-bold text-indigo-600 dark:text-indigo-400">${pct.toFixed(1)}%</span> complete (${formatGoalNumber(currentVal)} / ${formatGoalNumber(targetVal)}${escapeHTML(unitSuffix)} — ${formatGoalNumber(remaining)}${escapeHTML(unitSuffix)} remaining).`;
+          }
+        } else if (mode === 'paced') {
+          const days = calculateDaysUntilDate(dateVal);
+          if (targetVal <= 0 || days === null) {
+            previewEl.textContent = 'Enter a target number and target date to calculate daily pace.';
+          } else {
+            const metrics = computeGoalTimelineMetrics({ startDate: startDateVal, targetDate: dateVal });
+            const pct = Math.min(100, Math.max(0, (currentVal / targetVal) * 100));
+            const remaining = Math.max(0, targetVal - currentVal);
+            const paceDays = metrics.effectivePaceDays;
+            const dailyNeeded = remaining / paceDays;
+
+            if (metrics.hasStartDate && metrics.isNotStarted) {
+              previewEl.innerHTML = `Starts in <span class="font-mono font-semibold text-amber-600 dark:text-amber-400">${metrics.daysUntilStart}d</span> (${formatFriendlyDate(startDateVal)}). Planned pace: <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400">${formatGoalNumber(dailyNeeded)}${escapeHTML(unitSuffix)} / day</span> across ${paceDays} active days (${pct.toFixed(1)}% done).`;
+            } else {
+              let statusNote = '';
+              if (metrics.hasStartDate && !metrics.isNotStarted) {
+                const deltaPct = pct - metrics.elapsedPct;
+                const statusWord = deltaPct >= 2 ? 'Ahead of schedule' : deltaPct <= -5 ? 'Behind schedule' : 'On track';
+                statusNote = ` • ${statusWord} (${Math.round(metrics.elapsedPct)}% timeline elapsed)`;
+              }
+              previewEl.innerHTML = `Need <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400">${formatGoalNumber(dailyNeeded)}${escapeHTML(unitSuffix)} / day</span> over ${paceDays} day${paceDays === 1 ? '' : 's'} (${pct.toFixed(1)}% done, ${formatGoalNumber(remaining)}${escapeHTML(unitSuffix)} left${escapeHTML(statusNote)}).`;
+            }
+          }
+        }
+      }
+
+      function handleAddGoalSubmit(e) {
+        e.preventDefault();
+        const titleInput = document.getElementById('goal-title-input');
+        const title = (titleInput?.value || '').trim();
+        if (!title) {
+          showToast('Please enter a goal title.', 'error');
+          return;
+        }
+
+        const mode = selectedGoalFormMode;
+        const startDateInput = document.getElementById('goal-start-date-input');
+        const startDateVal = mode === 'progress' ? '' : (startDateInput?.value || '').trim();
+        const dateVal = document.getElementById('goal-date-input')?.value || '';
+        const currentVal = Math.max(0, parseFloat(document.getElementById('goal-current-input')?.value) || 0);
+        const targetVal = parseFloat(document.getElementById('goal-target-num-input')?.value);
+        const unitVal = (document.getElementById('goal-unit-input')?.value || '').trim();
+
+        if ((mode === 'countdown' || mode === 'paced') && !dateVal) {
+          showToast('Please select a target date.', 'error');
+          return;
+        }
+        if ((mode === 'countdown' || mode === 'paced') && startDateVal && startDateVal > dateVal) {
+          showToast('Start date cannot be after the target date.', 'error');
+          return;
+        }
+        if ((mode === 'progress' || mode === 'paced') && (!Number.isFinite(targetVal) || targetVal <= 0)) {
+          showToast('Please enter a target number greater than 0.', 'error');
+          return;
+        }
+
+        // Include any unsubmitted text typed into the draft checklist input
+        const draftInputEl = document.getElementById('goal-draft-check-input');
+        if (draftInputEl && draftInputEl.value.trim()) {
+          draftGoalChecklist.push({
+            id: uid(),
+            text: draftInputEl.value.trim(),
+            done: false
+          });
+          draftInputEl.value = '';
+        }
+
+        const initialChecklist = draftGoalChecklist.map((item) => ({
+          id: item.id || uid(),
+          text: item.text,
+          done: false
+        }));
+
+        state.goals.unshift({
+          id: uid(),
+          mode,
+          title,
+          startDate: startDateVal,
+          targetDate: mode === 'progress' ? null : dateVal,
+          current: mode === 'countdown' ? null : currentVal,
+          target: mode === 'countdown' ? null : targetVal,
+          unit: mode === 'countdown' ? '' : unitVal,
+          checklist: initialChecklist,
+          isChecklistOpen: false,
+          createdAt: new Date().toISOString()
+        });
+
+        draftGoalChecklist = [];
+        renderDraftGoalChecklist();
+        saveState(true);
+        titleInput.value = '';
+        if (startDateInput) startDateInput.value = '';
+        updateGoalFormPreview();
+        renderGoalsTab();
+        showToast('Long-term goal added!', 'success');
+      }
+
+      function renderDraftGoalChecklist() {
+        const listEl = document.getElementById('goal-draft-check-list');
+        const countEl = document.getElementById('goal-draft-check-count');
+        if (countEl) {
+          countEl.textContent = `${draftGoalChecklist.length} item${draftGoalChecklist.length === 1 ? '' : 's'}`;
+        }
+        if (!listEl) return;
+
+        if (draftGoalChecklist.length === 0) {
+          listEl.classList.add('hidden');
+          listEl.innerHTML = '';
+          return;
+        }
+
+        listEl.classList.remove('hidden');
+        listEl.innerHTML = '';
+        draftGoalChecklist.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-obsidian-900 border border-zinc-200/80 dark:border-obsidian-700 text-xs';
+          row.innerHTML = `<span class="truncate text-zinc-700 dark:text-zinc-200">${escapeHTML(item.text)}</span>`;
+          const rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'text-zinc-400 hover:text-rose-500 transition shrink-0';
+          rmBtn.innerHTML = '&times;';
+          rmBtn.addEventListener('click', () => {
+            draftGoalChecklist.splice(idx, 1);
+            renderDraftGoalChecklist();
+          });
+          row.appendChild(rmBtn);
+          listEl.appendChild(row);
+        });
+      }
+
+      function addDraftChecklistItem() {
+        const input = document.getElementById('goal-draft-check-input');
+        if (!input) return;
+        const text = input.value.trim();
+        if (!text) return;
+        draftGoalChecklist.push({ id: uid(), text, done: false });
+        input.value = '';
+        renderDraftGoalChecklist();
+      }
+
       function renderGoalsTab() {
-        renderActiveTab();
         const container = document.getElementById('goals-list-container');
+        const badge = document.getElementById('goals-count-badge');
+        if (badge) badge.textContent = `${state.goals.length}`;
         if (!container) return;
+
+        container.innerHTML = '';
 
         if (state.goals.length === 0) {
           container.innerHTML = `
-            <div class="text-center py-12 px-4 rounded-2xl border border-dashed border-zinc-200 dark:border-obsidian-800">
-              <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-3">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <circle cx="12" cy="12" r="6"></circle>
-                  <circle cx="12" cy="12" r="2"></circle>
-                </svg>
-              </div>
-              <h3 class="text-sm font-semibold text-zinc-900 dark:text-white mb-1">No Long-Term Goals Yet</h3>
-              <p class="text-xs text-zinc-500 dark:text-zinc-400 max-w-sm mx-auto">
-                Add an exam countdown, numeric completion target, or daily paced study goal using the panel on the left.
-              </p>
+            <div class="text-center py-12 px-4 rounded-2xl border border-dashed border-zinc-200 dark:border-obsidian-700">
+              <p class="text-sm font-medium text-zinc-600 dark:text-zinc-300">No long-term goals yet</p>
+              <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Create an exam countdown, numeric progress bar, or daily-paced target on the left.</p>
             </div>
           `;
           return;
         }
 
-        container.innerHTML = '';
-
-        state.goals.forEach((goal) => {
-          const metrics = computeGoalMetrics(goal);
+        state.goals.forEach((goal, index) => {
           const card = document.createElement('div');
-          card.className = 'p-4 sm:p-5 rounded-2xl border border-zinc-200 dark:border-obsidian-800 bg-zinc-50/70 dark:bg-obsidian-850/70 transition';
+          card.className = 'p-4 sm:p-5 rounded-2xl bg-zinc-50/90 dark:bg-obsidian-850 border border-zinc-200/80 dark:border-obsidian-700/80 transition';
 
-          const modeBadgeMap = {
-            countdown: { label: 'Date Countdown', cls: 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20' },
-            progress: { label: 'Progress %', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
-            paced: { label: 'Daily Pace', cls: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' }
+          // Header Row: Mode Tag, Title & Delete Button
+          const headerRow = document.createElement('div');
+          headerRow.className = 'flex items-start justify-between gap-3';
+
+          const modeLabels = {
+            countdown: { label: 'Date Countdown', cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20' },
+            progress: { label: 'Progress %', cls: 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20' },
+            paced: { label: 'Daily Pace', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' }
           };
-          const badgeInfo = modeBadgeMap[goal.mode] || modeBadgeMap.countdown;
+          const meta = modeLabels[goal.mode] || modeLabels.countdown;
 
-          const headerDiv = document.createElement('div');
-          headerDiv.className = 'flex items-start justify-between gap-3 mb-3';
-          headerDiv.innerHTML = `
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-2 mb-1">
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border ${badgeInfo.cls}">${badgeInfo.label}</span>
-                ${goal.targetDate ? `<span class="text-xs font-mono text-zinc-500 dark:text-zinc-400">Target: ${goal.targetDate}</span>` : ''}
-              </div>
-              <h3 class="text-base font-bold text-zinc-900 dark:text-white truncate">${goal.title}</h3>
-            </div>
+          const titleWrap = document.createElement('div');
+          titleWrap.className = 'min-w-0';
+          titleWrap.innerHTML = `
+            <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider border ${meta.cls} mb-1.5">
+              ${meta.label}
+            </span>
+            <h3 class="text-base font-bold text-zinc-900 dark:text-white break-words">${escapeHTML(goal.title)}</h3>
           `;
 
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.title = 'Delete Goal';
-          delBtn.className = 'p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 transition shrink-0';
-          delBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>';
-          delBtn.addEventListener('click', () => deleteLongTermGoal(goal.id));
-          headerDiv.appendChild(delBtn);
-          card.appendChild(headerDiv);
+          const deleteBtn = document.createElement('button');
+          deleteBtn.type = 'button';
+          deleteBtn.title = 'Delete Goal';
+          deleteBtn.className = 'p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 transition shrink-0';
+          deleteBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
+          deleteBtn.addEventListener('click', () => {
+            openConfirmModal(
+              'Delete Long-Term Goal',
+              `Remove "${goal.title}" from your goals?`,
+              () => {
+                state.goals.splice(index, 1);
+                saveState(true);
+                renderGoalsTab();
+                showToast('Goal deleted.', 'info');
+              }
+            );
+          });
 
-          // Mode-specific metric breakdown
-          const bodyDiv = document.createElement('div');
+          headerRow.appendChild(titleWrap);
+          headerRow.appendChild(deleteBtn);
+          card.appendChild(headerRow);
 
+          // Mode-Specific Metrics Body
           if (goal.mode === 'countdown') {
-            const dLeft = metrics.daysLeft;
-            const dText = dLeft === null
-              ? '—'
-              : dLeft > 0
-                ? `${dLeft} day${dLeft === 1 ? '' : 's'} left`
-                : dLeft === 0
-                  ? 'Due Today!'
-                  : `${Math.abs(dLeft)} day${Math.abs(dLeft) === 1 ? '' : 's'} overdue`;
-            const dColor = dLeft !== null && dLeft < 0
-              ? 'text-rose-500'
-              : dLeft === 0
-                ? 'text-emerald-500'
-                : 'text-indigo-600 dark:text-indigo-400';
+            const metrics = computeGoalTimelineMetrics(goal);
+            const days = metrics.daysLeft;
+            const bodyDiv = document.createElement('div');
+            bodyDiv.className = 'mt-3 flex flex-col gap-2.5';
 
-            bodyDiv.innerHTML = `
-              <div class="flex items-baseline justify-between p-3.5 rounded-xl bg-white dark:bg-obsidian-900 border border-zinc-200/80 dark:border-obsidian-800">
-                <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Time Remaining</span>
-                <span class="text-xl font-mono font-bold ${dColor} tabular-nums">${dText}</span>
-              </div>
-            `;
-            card.appendChild(bodyDiv);
-          } else {
-            // Numeric progress bar + inline update controls
-            const statsGrid = document.createElement('div');
-            statsGrid.className = goal.mode === 'paced'
-              ? 'grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3'
-              : 'grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3';
+            const topMetricRow = document.createElement('div');
+            topMetricRow.className = 'flex flex-wrap items-center justify-between gap-2';
 
-            let statsHtml = `
-              <div class="p-3 rounded-xl bg-white dark:bg-obsidian-900 border border-zinc-200/80 dark:border-obsidian-800">
-                <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Completion</div>
-                <div class="text-lg font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">${metrics.pctClamped}%</div>
-              </div>
-              <div class="p-3 rounded-xl bg-white dark:bg-obsidian-900 border border-zinc-200/80 dark:border-obsidian-800">
-                <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Status / Remaining</div>
-                <div class="text-sm font-mono font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums mt-0.5">
-                  ${formatNumberClean(metrics.current)} / ${formatNumberClean(metrics.target)}${metrics.unitSuffix}
-                </div>
-                <div class="text-[11px] text-zinc-400 font-mono">${formatNumberClean(metrics.remaining)}${metrics.unitSuffix} left</div>
-              </div>
-            `;
-
-            if (goal.mode === 'paced') {
-              const dLeft = metrics.daysLeft;
-              const daysLabel = dLeft === null ? '—' : dLeft > 0 ? `${dLeft}d left` : dLeft === 0 ? 'Today' : `${Math.abs(dLeft)}d over`;
-              statsHtml += `
-                <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/25">
-                  <div class="text-[11px] text-indigo-600 dark:text-indigo-300 font-medium">Daily Pace (${daysLabel})</div>
-                  <div class="text-base font-mono font-bold text-indigo-600 dark:text-indigo-400 tabular-nums mt-0.5">
-                    ${formatNumberClean(metrics.dailyNeededRemaining)}${metrics.unitSuffix}/day
-                  </div>
-                  <div class="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">
-                    Total/days: ${formatNumberClean(metrics.dailyNeededTotal)}${metrics.unitSuffix}/day
-                  </div>
-                </div>
-              `;
+            const bigStat = document.createElement('div');
+            if (days > 0) {
+              bigStat.innerHTML = `<span class="text-2xl font-mono font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">${days}</span> <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400">day${days === 1 ? '' : 's'} remaining</span>`;
+            } else if (days === 0) {
+              bigStat.innerHTML = `<span class="text-lg font-bold text-emerald-600 dark:text-emerald-400">Due Today!</span>`;
+            } else {
+              bigStat.innerHTML = `<span class="text-2xl font-mono font-bold text-rose-500 tabular-nums">${Math.abs(days)}</span> <span class="text-xs font-medium text-rose-500">day${Math.abs(days) === 1 ? '' : 's'} overdue</span>`;
             }
 
-            statsGrid.innerHTML = statsHtml;
-            bodyDiv.appendChild(statsGrid);
+            const dateBadges = document.createElement('div');
+            dateBadges.className = 'flex flex-wrap items-center gap-1.5 justify-end';
+
+            if (metrics.hasStartDate) {
+              const startBadge = document.createElement('span');
+              if (metrics.isNotStarted) {
+                startBadge.className = 'text-xs font-mono px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25';
+                startBadge.textContent = `Starts in ${metrics.daysUntilStart}d (${formatFriendlyDate(goal.startDate)})`;
+              } else {
+                startBadge.className = 'text-xs font-mono px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-obsidian-800 border border-zinc-200 dark:border-obsidian-700 text-zinc-600 dark:text-zinc-300';
+                startBadge.textContent = `Started ${formatFriendlyDate(goal.startDate)}`;
+              }
+              dateBadges.appendChild(startBadge);
+            }
+
+            const dateLabel = document.createElement('span');
+            dateLabel.className = 'text-xs font-mono px-2.5 py-1 rounded-lg bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-700 text-zinc-600 dark:text-zinc-300';
+            dateLabel.textContent = `Target: ${formatFriendlyDate(goal.targetDate)}`;
+            dateBadges.appendChild(dateLabel);
+
+            topMetricRow.appendChild(bigStat);
+            topMetricRow.appendChild(dateBadges);
+            bodyDiv.appendChild(topMetricRow);
+
+            // Timeline elapsed bar if startDate is set
+            if (metrics.hasStartDate) {
+              const timelineWrap = document.createElement('div');
+              const timelineTop = document.createElement('div');
+              timelineTop.className = 'flex items-center justify-between text-[11px] font-mono text-zinc-500 dark:text-zinc-400 mb-1 tabular-nums';
+
+              if (metrics.isNotStarted) {
+                timelineTop.innerHTML = `<span>Planned window: ${metrics.totalSpanDays} day${metrics.totalSpanDays === 1 ? '' : 's'}</span><span>0% elapsed</span>`;
+              } else {
+                const dayNumber = Math.min(metrics.totalSpanDays, metrics.elapsedDays + 1);
+                timelineTop.innerHTML = `<span>Day ${dayNumber} of ${metrics.totalSpanDays}</span><span>${Math.round(metrics.elapsedPct)}% timeline elapsed</span>`;
+              }
+
+              const barBg = document.createElement('div');
+              barBg.className = 'w-full h-1.5 rounded-full bg-zinc-200 dark:bg-obsidian-800 overflow-hidden';
+              const barFill = document.createElement('div');
+              barFill.className = 'h-full rounded-full bg-indigo-500 transition-all duration-300';
+              barFill.style.width = `${metrics.elapsedPct.toFixed(1)}%`;
+              barBg.appendChild(barFill);
+
+              timelineWrap.appendChild(timelineTop);
+              timelineWrap.appendChild(barBg);
+              bodyDiv.appendChild(timelineWrap);
+            }
+
+            card.appendChild(bodyDiv);
+          } else {
+            // Numeric Progress or Paced Mode
+            const current = Math.max(0, Number(goal.current) || 0);
+            const target = Math.max(0.0001, Number(goal.target) || 1);
+            const pct = Math.min(100, Math.max(0, (current / target) * 100));
+            const remaining = Math.max(0, target - current);
+            const unitSuffix = goal.unit ? ` ${goal.unit}` : '';
+            const metrics = goal.mode === 'paced' ? computeGoalTimelineMetrics(goal) : null;
+
+            const bodyDiv = document.createElement('div');
+            bodyDiv.className = 'mt-3 space-y-3';
+
+            // Top Metrics Row
+            const metricsRow = document.createElement('div');
+            metricsRow.className = 'flex flex-wrap items-baseline justify-between gap-2';
+
+            const pctEl = document.createElement('div');
+            pctEl.innerHTML = `<span class="text-2xl font-mono font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">${pct.toFixed(1)}%</span> <span class="text-xs font-mono text-zinc-500 dark:text-zinc-400">(${formatGoalNumber(current)} / ${formatGoalNumber(target)}${escapeHTML(unitSuffix)})</span>`;
+            metricsRow.appendChild(pctEl);
+
+            if (goal.mode === 'paced' && metrics) {
+              const days = metrics.daysLeft;
+              const paceDays = metrics.effectivePaceDays;
+              const dailyNeeded = remaining / paceDays;
+              const paceBadge = document.createElement('div');
+              paceBadge.className = 'px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-xs font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums';
+
+              if (remaining <= 0) {
+                paceBadge.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400';
+                paceBadge.textContent = 'Goal Reached!';
+              } else if (metrics.hasStartDate && metrics.isNotStarted) {
+                paceBadge.textContent = `Planned: ${formatGoalNumber(dailyNeeded)}${unitSuffix}/day (${paceDays}d window)`;
+              } else if (days !== null && days < 0) {
+                paceBadge.className = 'px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/25 text-xs font-mono font-semibold text-rose-500';
+                paceBadge.textContent = `${Math.abs(days)}d overdue • ${formatGoalNumber(remaining)}${unitSuffix} left`;
+              } else {
+                paceBadge.textContent = `Need ${formatGoalNumber(dailyNeeded)}${unitSuffix}/day (${paceDays}d left)`;
+              }
+              metricsRow.appendChild(paceBadge);
+            }
+
+            bodyDiv.appendChild(metricsRow);
 
             // Progress Bar
-            const barWrap = document.createElement('div');
-            barWrap.className = 'w-full h-2.5 rounded-full bg-zinc-200 dark:bg-obsidian-800 overflow-hidden mb-3';
-            barWrap.innerHTML = `<div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-300" style="width: ${metrics.pctClamped}%"></div>`;
-            bodyDiv.appendChild(barWrap);
+            const barBg = document.createElement('div');
+            barBg.className = 'w-full h-2 rounded-full bg-zinc-200 dark:bg-obsidian-800 overflow-hidden';
+            const barFill = document.createElement('div');
+            barFill.className = `h-full rounded-full transition-all duration-300 ${pct >= 100 ? 'bg-emerald-500' : 'bg-gradient-to-r from-indigo-500 to-violet-500'}`;
+            barFill.style.width = `${pct}%`;
+            barBg.appendChild(barFill);
+            bodyDiv.appendChild(barBg);
 
-            // Inline Progress Logger (-1, direct input, +1)
-            const logRow = document.createElement('div');
-            logRow.className = 'flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-200/70 dark:border-obsidian-800';
+            // Optional Start Date & Target Date Timeline Comparison Row for Paced Goals
+            if (goal.mode === 'paced' && metrics) {
+              const dateMetaRow = document.createElement('div');
+              dateMetaRow.className = 'flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-zinc-500 dark:text-zinc-400 tabular-nums';
 
-            const logLabel = document.createElement('span');
-            logLabel.className = 'text-xs font-medium text-zinc-500 dark:text-zinc-400';
-            logLabel.textContent = 'Update current progress:';
+              const leftSpan = document.createElement('span');
+              if (metrics.hasStartDate) {
+                if (metrics.isNotStarted) {
+                  leftSpan.textContent = `Starts in ${metrics.daysUntilStart}d (${formatFriendlyDate(goal.startDate)}) → Target ${formatFriendlyDate(goal.targetDate)}`;
+                } else {
+                  leftSpan.textContent = `Started ${formatFriendlyDate(goal.startDate)} • Target ${formatFriendlyDate(goal.targetDate)}`;
+                }
+              } else {
+                leftSpan.textContent = `Target: ${formatFriendlyDate(goal.targetDate)}`;
+              }
+              dateMetaRow.appendChild(leftSpan);
 
-            const controls = document.createElement('div');
-            controls.className = 'flex items-center gap-1.5';
+              if (metrics.hasStartDate) {
+                const rightBadge = document.createElement('span');
+                if (metrics.isNotStarted) {
+                  rightBadge.className = 'px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 font-semibold';
+                  rightBadge.textContent = `Starts in ${metrics.daysUntilStart} day${metrics.daysUntilStart === 1 ? '' : 's'}`;
+                } else {
+                  const deltaPct = pct - metrics.elapsedPct;
+                  if (pct >= 100 || deltaPct >= 2) {
+                    rightBadge.className = 'px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold';
+                    rightBadge.textContent = `Ahead (${Math.round(metrics.elapsedPct)}% elapsed)`;
+                  } else if (deltaPct <= -5) {
+                    rightBadge.className = 'px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-500 font-semibold';
+                    rightBadge.textContent = `Behind schedule (${Math.round(metrics.elapsedPct)}% elapsed)`;
+                  } else {
+                    rightBadge.className = 'px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-semibold';
+                    rightBadge.textContent = `On track (${Math.round(metrics.elapsedPct)}% elapsed)`;
+                  }
+                }
+                dateMetaRow.appendChild(rightBadge);
+              }
+
+              bodyDiv.appendChild(dateMetaRow);
+            }
+
+            // Quick Update Current Value Controls
+            const updateRow = document.createElement('div');
+            updateRow.className = 'flex flex-wrap items-center justify-between gap-2 pt-1';
+
+            const stepControls = document.createElement('div');
+            stepControls.className = 'flex items-center gap-1.5';
 
             const minusBtn = document.createElement('button');
             minusBtn.type = 'button';
-            minusBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-white hover:bg-zinc-100 dark:bg-obsidian-900 dark:hover:bg-obsidian-800 border border-zinc-200 dark:border-obsidian-700 transition';
+            minusBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-700 hover:border-indigo-500 transition';
             minusBtn.textContent = '-1';
-            minusBtn.addEventListener('click', () => updateGoalCurrentValue(goal.id, -1, false));
+            minusBtn.addEventListener('click', () => {
+              goal.current = Math.max(0, (Number(goal.current) || 0) - 1);
+              saveState(true);
+              renderGoalsTab();
+            });
 
             const numInput = document.createElement('input');
             numInput.type = 'number';
             numInput.step = 'any';
             numInput.min = '0';
-            numInput.value = metrics.current;
+            numInput.value = formatGoalNumber(current);
             numInput.ariaLabel = 'Current goal progress value';
-            numInput.className = 'w-24 px-2.5 py-1 rounded-lg text-xs font-mono font-semibold text-center bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums';
-            numInput.addEventListener('change', (e) => {
-              updateGoalCurrentValue(goal.id, parseFloat(e.target.value), true);
+            numInput.className = 'w-20 px-2.5 py-1 rounded-lg text-xs font-mono font-semibold text-center bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums';
+            numInput.addEventListener('change', () => {
+              const parsed = Math.max(0, parseFloat(numInput.value) || 0);
+              goal.current = parsed;
+              saveState(true);
+              renderGoalsTab();
             });
 
             const plusBtn = document.createElement('button');
             plusBtn.type = 'button';
-            plusBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition';
+            plusBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-700 hover:border-indigo-500 transition';
             plusBtn.textContent = '+1';
-            plusBtn.addEventListener('click', () => updateGoalCurrentValue(goal.id, 1, false));
+            plusBtn.addEventListener('click', () => {
+              goal.current = (Number(goal.current) || 0) + 1;
+              saveState(true);
+              renderGoalsTab();
+            });
 
-            controls.appendChild(minusBtn);
-            controls.appendChild(numInput);
-            controls.appendChild(plusBtn);
+            stepControls.appendChild(minusBtn);
+            stepControls.appendChild(numInput);
+            stepControls.appendChild(plusBtn);
 
-            logRow.appendChild(logLabel);
-            logRow.appendChild(controls);
-            bodyDiv.appendChild(logRow);
+            const remLabel = document.createElement('span');
+            remLabel.className = 'text-xs font-mono text-zinc-500 dark:text-zinc-400 tabular-nums';
+            remLabel.textContent = `${formatGoalNumber(remaining)}${unitSuffix} remaining`;
+
+            updateRow.appendChild(stepControls);
+            updateRow.appendChild(remLabel);
+            bodyDiv.appendChild(updateRow);
 
             card.appendChild(bodyDiv);
           }
 
+          // Collapsible Checklist Section (Closed by Default)
+          const checklistItems = Array.isArray(goal.checklist) ? goal.checklist : [];
+          const doneCount = checklistItems.filter((item) => item.done).length;
+          const isOpen = Boolean(goal.isChecklistOpen);
+
+          const checklistSection = document.createElement('div');
+          checklistSection.className = 'mt-4 pt-3 border-t border-zinc-200/70 dark:border-obsidian-700/70';
+
+          const toggleBtn = document.createElement('button');
+          toggleBtn.type = 'button';
+          toggleBtn.className = 'w-full flex items-center justify-between text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition py-1';
+          toggleBtn.innerHTML = `
+            <span class="flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+              <span>Checklist &amp; Milestones</span>
+            </span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-zinc-200/70 dark:bg-obsidian-800 text-zinc-600 dark:text-zinc-300 tabular-nums">
+              ${checklistItems.length > 0 ? `${doneCount}/${checklistItems.length} done` : '0 items'}
+            </span>
+          `;
+          toggleBtn.addEventListener('click', () => {
+            goal.isChecklistOpen = !goal.isChecklistOpen;
+            saveState(false);
+            renderGoalsTab();
+          });
+
+          checklistSection.appendChild(toggleBtn);
+
+          if (isOpen) {
+            const drawer = document.createElement('div');
+            drawer.className = 'mt-2.5 space-y-2';
+
+            if (checklistItems.length > 0) {
+              const itemsList = document.createElement('div');
+              itemsList.className = 'space-y-1.5';
+
+              checklistItems.forEach((item, itemIdx) => {
+                const itemRow = document.createElement('div');
+                itemRow.className = 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-obsidian-900 border border-zinc-200/80 dark:border-obsidian-700/80';
+
+                const leftLabel = document.createElement('label');
+                leftLabel.className = 'flex items-center gap-2 flex-1 min-w-0 cursor-pointer';
+
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.checked = Boolean(item.done);
+                cb.className = 'w-3.5 h-3.5 rounded accent-indigo-600 cursor-pointer shrink-0';
+                cb.addEventListener('change', () => {
+                  item.done = cb.checked;
+                  saveState(true);
+                  renderGoalsTab();
+                });
+
+                const span = document.createElement('span');
+                span.className = `text-xs truncate ${item.done ? 'line-through text-zinc-400 dark:text-zinc-500' : 'text-zinc-700 dark:text-zinc-200'}`;
+                span.textContent = item.text;
+
+                leftLabel.appendChild(cb);
+                leftLabel.appendChild(span);
+
+                const delItemBtn = document.createElement('button');
+                delItemBtn.type = 'button';
+                delItemBtn.title = 'Remove item';
+                delItemBtn.className = 'text-zinc-400 hover:text-rose-500 px-1 text-sm leading-none transition shrink-0';
+                delItemBtn.innerHTML = '&times;';
+                delItemBtn.addEventListener('click', () => {
+                  goal.checklist.splice(itemIdx, 1);
+                  saveState(true);
+                  renderGoalsTab();
+                });
+
+                itemRow.appendChild(leftLabel);
+                itemRow.appendChild(delItemBtn);
+                itemsList.appendChild(itemRow);
+              });
+
+              drawer.appendChild(itemsList);
+            }
+
+            // Inline Add Item Form inside Open Drawer
+            const addRow = document.createElement('div');
+            addRow.className = 'flex items-center gap-2 pt-1';
+
+            const addInput = document.createElement('input');
+            addInput.type = 'text';
+            addInput.placeholder = 'Add checklist item...';
+            addInput.className = 'flex-1 min-w-0 px-3 py-1.5 rounded-lg bg-white dark:bg-obsidian-900 border border-zinc-200 dark:border-obsidian-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500';
+
+            const addBtn = document.createElement('button');
+            addBtn.type = 'button';
+            addBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition shrink-0';
+            addBtn.textContent = 'Add';
+
+            const commitInlineItem = () => {
+              const txt = addInput.value.trim();
+              if (!txt) return;
+              if (!Array.isArray(goal.checklist)) goal.checklist = [];
+              goal.checklist.push({ id: uid(), text: txt, done: false });
+              goal.isChecklistOpen = true;
+              saveState(true);
+              renderGoalsTab();
+            };
+
+            addBtn.addEventListener('click', commitInlineItem);
+            addInput.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                commitInlineItem();
+              }
+            });
+
+            addRow.appendChild(addInput);
+            addRow.appendChild(addBtn);
+            drawer.appendChild(addRow);
+
+            checklistSection.appendChild(drawer);
+          }
+
+          card.appendChild(checklistSection);
           container.appendChild(card);
         });
       }
 
-      function renderAll() {
+      // =========================================================================
+      // NAVIGATION TABS, THEME & FULL UI SYNC
+      // =========================================================================
+      function switchPrimaryTab(tabName) {
+        state.activeTab = tabName === 'goals' ? 'goals' : 'daily';
+        const dailyView = document.getElementById('view-daily');
+        const goalsView = document.getElementById('view-goals');
+
+        if (dailyView) {
+          dailyView.classList.toggle('hidden', state.activeTab !== 'daily');
+          dailyView.classList.toggle('grid', state.activeTab === 'daily');
+        }
+        if (goalsView) {
+          goalsView.classList.toggle('hidden', state.activeTab !== 'goals');
+          goalsView.classList.toggle('grid', state.activeTab === 'goals');
+        }
+
+        document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+          const isCurrent = btn.getAttribute('data-tab') === state.activeTab;
+          btn.className = `nav-tab-btn flex-1 lg:flex-initial justify-center px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
+            isCurrent
+              ? 'bg-white dark:bg-obsidian-800 text-zinc-900 dark:text-white shadow-sm'
+              : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
+          }`;
+        });
+      }
+
+      function applyTheme() {
+        const isDark = state.theme !== 'light';
+        document.documentElement.classList.toggle('dark', isDark);
+      }
+
+      function syncUIFromState() {
         applyTheme();
-        renderHeaderDate();
-        renderActiveTab();
-        renderMethodGrid();
-        renderConfigInputs();
-        renderTimerCard();
+        switchPrimaryTab(state.activeTab);
+        syncMethodControlsUI();
+        syncTargetDurationUI();
+
+        const startInput = document.getElementById('start-time-input');
+        if (startInput && document.activeElement !== startInput) {
+          startInput.value = state.startTime || getCurrentHHMM();
+        }
+
+        const modeSelect = document.getElementById('counting-mode-select');
+        if (modeSelect) {
+          modeSelect.value = state.countingMode === 'wall' ? 'wall' : 'focus';
+        }
+
         renderScheduleTimeline();
+        renderTimerDisplay();
         renderGoalsTab();
       }
 
       // =========================================================================
-      // EVENT LISTENERS BINDING
+      // PWA MANIFEST, INSTALL PROMPT & SERVICE WORKER
       // =========================================================================
-      function bindEvents() {
-        // Google Sign-In / Sign-Out
+      function setupPWAManifestAndServiceWorker() {
+        try {
+          const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><circle cx="256" cy="256" r="156" fill="none" stroke="#ffffff" stroke-width="34"/><polyline points="256 164 256 256 318 318" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+          const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+          const manifestObj = {
+            name: 'Cadence — Study Day Planner & Timer',
+            short_name: 'Cadence',
+            start_url: './',
+            display: 'standalone',
+            background_color: '#09090b',
+            theme_color: '#09090b',
+            icons: [
+              { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+              { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+            ]
+          };
+
+          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          const manifestLink = document.createElement('link');
+          manifestLink.rel = 'manifest';
+          manifestLink.href = URL.createObjectURL(manifestBlob);
+          document.head.appendChild(manifestLink);
+        } catch (err) {
+          // Ignore manifest creation issues
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          const installBtn = document.getElementById('install-pwa-btn');
+          if (installBtn) {
+            installBtn.classList.remove('hidden');
+            installBtn.classList.add('flex');
+          }
+        });
+
+        const installBtn = document.getElementById('install-pwa-btn');
+        if (installBtn) {
+          installBtn.addEventListener('click', async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            installBtn.classList.add('hidden');
+            installBtn.classList.remove('flex');
+          });
+        }
+
+        // Register offline Service Worker only on top-level HTTP(S) pages (skip iframes)
+        if ('serviceWorker' in navigator && window.top === window.self && /^https?:/.test(window.location.protocol)) {
+          const swCode = `
+            const CACHE_NAME = '${PWA_CACHE_NAME}';
+            self.addEventListener('install', (event) => {
+              self.skipWaiting();
+              event.waitUntil(
+                caches.open(CACHE_NAME).then((cache) => cache.addAll(['./'])).catch(() => {})
+              );
+            });
+            self.addEventListener('activate', (event) => {
+              event.waitUntil(
+                caches.keys().then((keys) =>
+                  Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+                ).then(() => self.clients.claim())
+              );
+            });
+            self.addEventListener('fetch', (event) => {
+              if (event.request.method !== 'GET') return;
+              const url = new URL(event.request.url);
+              if (url.origin !== self.location.origin) return;
+              event.respondWith(
+                fetch(event.request)
+                  .then((res) => {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
+                    return res;
+                  })
+                  .catch(() => caches.match(event.request))
+              );
+            });
+          `;
+          try {
+            const swBlob = new Blob([swCode], { type: 'application/javascript' });
+            const swUrl = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register(swUrl).catch(() => {});
+          } catch (err) {
+            // Blob SW registration may be disallowed on strict origins; safe to ignore
+          }
+        }
+      }
+
+      // =========================================================================
+      // EVENT LISTENERS & INITIALIZATION
+      // =========================================================================
+      function bindEventListeners() {
+        // Header Date Label
+        const dateLabel = document.getElementById('header-date-label');
+        if (dateLabel) {
+          dateLabel.textContent = new Date().toLocaleDateString(undefined, {
+            weekday: 'long',
+            month: 'short',
+            day: 'numeric'
+          });
+        }
+
+        // Primary Tabs
+        document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            switchPrimaryTab(btn.getAttribute('data-tab'));
+            saveState(false);
+          });
+        });
+
+        // Cloud Sync Buttons
         const signInBtn = document.getElementById('google-signin-btn');
         if (signInBtn) signInBtn.addEventListener('click', handleGoogleSignIn);
 
         const signOutBtn = document.getElementById('google-signout-btn');
         if (signOutBtn) signOutBtn.addEventListener('click', handleGoogleSignOut);
 
-        // PWA Install
-        const installBtn = document.getElementById('install-pwa-btn');
-        if (installBtn) installBtn.addEventListener('click', promptPWAInstall);
-
-        // Tab Switching
-        document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.activeTab = btn.dataset.tab === 'goals' ? 'goals' : 'daily';
-            saveLocalOnly();
-            renderActiveTab();
-          });
-        });
-
         // Theme Toggle
         const themeBtn = document.getElementById('theme-toggle-btn');
         if (themeBtn) {
           themeBtn.addEventListener('click', () => {
             state.theme = state.theme === 'dark' ? 'light' : 'dark';
-            saveLocalOnly();
             applyTheme();
+            saveState(true);
           });
         }
 
-        // Export & Import JSON
+        // Export JSON
         const exportBtn = document.getElementById('export-json-btn');
-        if (exportBtn) exportBtn.addEventListener('click', exportBackupJSON);
+        if (exportBtn) {
+          exportBtn.addEventListener('click', () => {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cadence-study-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON exported!', 'success');
+          });
+        }
 
+        // Import JSON
         const importInput = document.getElementById('import-json-input');
         if (importInput) {
           importInput.addEventListener('change', (e) => {
             const file = e.target.files && e.target.files[0];
-            if (file) importBackupJSON(file);
-            e.target.value = '';
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              try {
+                const imported = JSON.parse(ev.target.result);
+                const defaults = getDefaultState();
+                state = {
+                  ...defaults,
+                  ...imported,
+                  customConfig: { ...defaults.customConfig, ...(imported.customConfig || {}) },
+                  timerState: { ...defaults.timerState, ...(imported.timerState || {}) },
+                  schedule: Array.isArray(imported.schedule) ? imported.schedule : [],
+                  goals: normalizeGoalsArray(imported.goals)
+                };
+                saveState(true);
+                syncUIFromState();
+                applyTimerStateFromSync();
+                showToast('Backup imported successfully!', 'success');
+              } catch (err) {
+                showToast('Invalid JSON backup file.', 'error');
+              } finally {
+                importInput.value = '';
+              }
+            };
+            reader.readAsText(file);
           });
         }
 
-        // New Day Reset
+        // Reset New Day
         const resetDayBtn = document.getElementById('reset-day-btn');
         if (resetDayBtn) {
           resetDayBtn.addEventListener('click', () => {
             openConfirmModal(
               'Start a Fresh Study Day?',
-              'This will reset your daily schedule to your current start time and mark all blocks incomplete. Your Long-Term Goals will stay intact.',
+              'This will reset your start time to now and rebuild a fresh uncompleted schedule (your Long-Term Goals stay untouched).',
               () => {
-                state.startTime = getCurrentTimeHHMM();
-                generateSchedule(true);
+                state.startTime = getCurrentHHMM();
+                generateSchedule(false);
+                syncUIFromState();
+                showToast('Fresh study day started!', 'success');
               }
             );
           });
         }
 
-        // Confirmation Modal Buttons
-        const confirmCancel = document.getElementById('confirm-cancel-btn');
-        if (confirmCancel) confirmCancel.addEventListener('click', closeConfirmModal);
-
-        const confirmOk = document.getElementById('confirm-ok-btn');
-        if (confirmOk) {
-          confirmOk.addEventListener('click', () => {
-            const cb = pendingConfirmCallback;
-            closeConfirmModal();
-            if (typeof cb === 'function') cb();
-          });
-        }
-
-        // Custom Method Inputs
-        const bindCustomField = (id, key, min, max, fallback) => {
+        // Custom Interval Inputs
+        ['custom-focus', 'custom-short', 'custom-long', 'custom-cycles'].forEach((id) => {
           const el = document.getElementById(id);
           if (!el) return;
-          el.addEventListener('change', (e) => {
-            const clamped = clampInt(e.target.value, min, max, fallback);
-            e.target.value = clamped;
-            state.customConfig[key] = clamped;
+          el.addEventListener('change', () => {
+            state.customConfig.focus = clampInt(document.getElementById('custom-focus')?.value, 1, 240, 45);
+            state.customConfig.shortBreak = clampInt(document.getElementById('custom-short')?.value, 0, 90, 10);
+            state.customConfig.longBreak = clampInt(document.getElementById('custom-long')?.value, 0, 120, 25);
+            state.customConfig.cyclesBeforeLong = clampInt(document.getElementById('custom-cycles')?.value, 1, 12, 3);
+            syncMethodControlsUI();
             saveState(true);
-            renderConfigInputs();
-          });
-        };
-        bindCustomField('custom-focus', 'focus', 1, 240, 45);
-        bindCustomField('custom-short', 'shortBreak', 0, 90, 10);
-        bindCustomField('custom-long', 'longBreak', 0, 120, 25);
-        bindCustomField('custom-cycles', 'cyclesBeforeLong', 1, 12, 3);
-
-        // Target Duration Hours & Minutes
-        const updateTargetFromInputs = () => {
-          const hEl = document.getElementById('target-hours');
-          const mEl = document.getElementById('target-minutes');
-          const hrs = clampInt(hEl?.value, 0, 16, 0);
-          const mins = clampInt(mEl?.value, 0, 59, 0);
-          if (hEl) hEl.value = hrs;
-          if (mEl) mEl.value = mins;
-          const total = Math.max(5, hrs * 60 + mins);
-          state.targetMinutes = total;
-          saveState(true);
-          renderConfigInputs();
-        };
-
-        const targetHoursEl = document.getElementById('target-hours');
-        const targetMinsEl = document.getElementById('target-minutes');
-        if (targetHoursEl) targetHoursEl.addEventListener('change', updateTargetFromInputs);
-        if (targetMinsEl) targetMinsEl.addEventListener('change', updateTargetFromInputs);
-
-        // Quick Target Duration Presets
-        document.querySelectorAll('.preset-duration-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const mins = clampInt(btn.dataset.presetMins, 5, 960, 180);
-            state.targetMinutes = mins;
-            saveState(true);
-            renderConfigInputs();
           });
         });
 
-        // Start Time & Counting Mode
+        // Target Hours & Minutes Inputs
+        const updateTargetFromInputs = () => {
+          const h = clampInt(document.getElementById('target-hours')?.value, 0, 16, 0);
+          const m = clampInt(document.getElementById('target-minutes')?.value, 0, 59, 0);
+          const combined = Math.max(5, h * 60 + m);
+          state.targetMinutes = combined;
+          syncTargetDurationUI();
+          saveState(true);
+        };
+
+        const targetHInput = document.getElementById('target-hours');
+        const targetMInput = document.getElementById('target-minutes');
+        if (targetHInput) targetHInput.addEventListener('change', updateTargetFromInputs);
+        if (targetMInput) targetMInput.addEventListener('change', updateTargetFromInputs);
+
+        // Quick Duration Preset Buttons
+        document.querySelectorAll('.preset-duration-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const mins = parseInt(btn.getAttribute('data-preset-mins'), 10);
+            if (Number.isFinite(mins)) {
+              state.targetMinutes = mins;
+              syncTargetDurationUI();
+              saveState(true);
+            }
+          });
+        });
+
+        // Start Time & Set Now
         const startTimeInput = document.getElementById('start-time-input');
         if (startTimeInput) {
-          startTimeInput.addEventListener('change', (e) => {
-            if (e.target.value) {
-              state.startTime = e.target.value;
-              recalculateTimelineTimestamps();
+          startTimeInput.addEventListener('change', () => {
+            if (startTimeInput.value) {
+              state.startTime = startTimeInput.value;
+              recalculateScheduleTimestamps();
               saveState(true);
-              renderTimerCard();
               renderScheduleTimeline();
+              renderTimerDisplay();
             }
           });
         }
@@ -2759,19 +2925,20 @@
         const setNowBtn = document.getElementById('set-now-btn');
         if (setNowBtn) {
           setNowBtn.addEventListener('click', () => {
-            state.startTime = getCurrentTimeHHMM();
-            recalculateTimelineTimestamps();
+            state.startTime = getCurrentHHMM();
+            if (startTimeInput) startTimeInput.value = state.startTime;
+            recalculateScheduleTimestamps();
             saveState(true);
-            renderConfigInputs();
-            renderTimerCard();
             renderScheduleTimeline();
+            renderTimerDisplay();
           });
         }
 
-        const countingSelect = document.getElementById('counting-mode-select');
-        if (countingSelect) {
-          countingSelect.addEventListener('change', (e) => {
-            state.countingMode = e.target.value === 'wall' ? 'wall' : 'focus';
+        // Counting Mode Select
+        const modeSelect = document.getElementById('counting-mode-select');
+        if (modeSelect) {
+          modeSelect.addEventListener('change', () => {
+            state.countingMode = modeSelect.value === 'wall' ? 'wall' : 'focus';
             saveState(true);
           });
         }
@@ -2781,30 +2948,53 @@
         if (genBtn) {
           genBtn.addEventListener('click', () => {
             updateTargetFromInputs();
-            generateSchedule(true);
+            generateSchedule(false);
+            showToast('Study schedule generated!', 'success');
           });
         }
 
-        // Add Extra Focus Block
-        const addBlockBtn = document.getElementById('add-extra-block-btn');
-        if (addBlockBtn) addBlockBtn.addEventListener('click', addExtraFocusBlock);
+        // Add Extra Focus Block Button
+        const addExtraBtn = document.getElementById('add-extra-block-btn');
+        if (addExtraBtn) {
+          addExtraBtn.addEventListener('click', () => {
+            const cfg = getActiveMethodConfig();
+            const focusCount = state.schedule.filter((b) => b.type === 'focus').length + 1;
+            const newBlock = {
+              id: uid(),
+              type: 'focus',
+              title: `Focus Block ${focusCount}`,
+              duration: cfg.focus,
+              completed: false
+            };
+            state.schedule.push(newBlock);
+            recalculateScheduleTimestamps();
+            if (!state.activeBlockId) {
+              state.activeBlockId = newBlock.id;
+              remainingSeconds = newBlock.duration * 60;
+              activeBlockTotalSeconds = remainingSeconds;
+            }
+            saveState(true);
+            renderScheduleTimeline();
+            renderTimerDisplay();
+          });
+        }
 
-        // Timer Controls
+        // Timer Transport Controls
         const startPauseBtn = document.getElementById('timer-start-pause-btn');
         if (startPauseBtn) startPauseBtn.addEventListener('click', toggleStartPauseTimer);
 
-        const resetBlockBtn = document.getElementById('timer-reset-btn');
-        if (resetBlockBtn) resetBlockBtn.addEventListener('click', resetCurrentBlockTimer);
+        const resetTimerBtn = document.getElementById('timer-reset-btn');
+        if (resetTimerBtn) resetTimerBtn.addEventListener('click', resetCurrentBlockTimer);
 
         const completeNextBtn = document.getElementById('timer-complete-next-btn');
-        if (completeNextBtn) completeNextBtn.addEventListener('click', completeAndAdvanceBlock);
+        if (completeNextBtn) completeNextBtn.addEventListener('click', completeAndAdvanceManual);
 
         const autoAdvBtn = document.getElementById('auto-advance-toggle');
         if (autoAdvBtn) {
           autoAdvBtn.addEventListener('click', () => {
             state.autoAdvance = !state.autoAdvance;
             saveState(true);
-            renderTimerCard();
+            renderTimerDisplay();
           });
         }
 
@@ -2813,19 +3003,19 @@
           soundBtn.addEventListener('click', () => {
             state.soundEnabled = !state.soundEnabled;
             saveState(true);
-            renderTimerCard();
+            renderTimerDisplay();
             if (state.soundEnabled) playCompletionChime();
           });
         }
 
-        // Long-Term Goals Form & Mode Buttons
+        // Long-Term Goal Form Controls
         document.querySelectorAll('.goal-mode-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
-            setGoalFormMode(btn.dataset.goalMode || 'countdown');
+            setGoalFormMode(btn.getAttribute('data-goal-mode'));
           });
         });
 
-        ['goal-current-input', 'goal-target-num-input', 'goal-unit-input', 'goal-date-input'].forEach((id) => {
+        ['goal-current-input', 'goal-target-num-input', 'goal-unit-input', 'goal-start-date-input', 'goal-date-input'].forEach((id) => {
           const el = document.getElementById(id);
           if (el) {
             el.addEventListener('input', updateGoalFormPreview);
@@ -2836,45 +3026,46 @@
         const goalForm = document.getElementById('goal-form');
         if (goalForm) goalForm.addEventListener('submit', handleAddGoalSubmit);
 
+        const draftCheckAddBtn = document.getElementById('goal-draft-check-add-btn');
+        if (draftCheckAddBtn) draftCheckAddBtn.addEventListener('click', addDraftChecklistItem);
+
+        const draftCheckInput = document.getElementById('goal-draft-check-input');
+        if (draftCheckInput) {
+          draftCheckInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              addDraftChecklistItem();
+            }
+          });
+        }
+
         // Re-acquire Screen Wake Lock & re-sync countdown when returning to the app
         document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible' && state.timerState.status === 'running') {
-            requestScreenWakeLock();
-            renderTimerCard();
+          if (document.visibilityState === 'visible') {
+            if (isTimerRunning) requestWakeLock();
+            applyTimerStateFromSync();
           }
         });
       }
 
       // =========================================================================
-      // INITIALIZATION
+      // BOOTSTRAP APPLICATION
       // =========================================================================
-      function init() {
-        setupPWAManifestAndServiceWorker();
-        const loaded = loadState();
-        if (!loaded || !Array.isArray(state.schedule) || state.schedule.length === 0) {
-          state.startTime = getCurrentTimeHHMM();
-          generateSchedule(false);
-        } else {
-          recalculateTimelineTimestamps();
-          syncTickerLoopWithTimerState();
-        }
+      state = loadState();
+      bindEventListeners();
+      setGoalFormMode('countdown');
+      renderDraftGoalChecklist();
 
-        const goalDateInput = document.getElementById('goal-date-input');
-        if (goalDateInput && !goalDateInput.value) {
-          goalDateInput.value = getDefaultFutureDateString(30);
-        }
-
-        setGoalFormMode('countdown');
-        bindEvents();
-        renderAll();
-        initFirebaseServices();
-      }
-
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
+      if (!Array.isArray(state.schedule) || state.schedule.length === 0) {
+        generateSchedule(false);
       } else {
-        init();
+        recalculateScheduleTimestamps();
+        syncUIFromState();
+        applyTimerStateFromSync();
       }
+
+      setupPWAManifestAndServiceWorker();
+      initFirebaseSync();
     })();
   </script>
 </body>
